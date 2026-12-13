@@ -1,41 +1,43 @@
-# mixhost へのビルド＆配置。
+# mixhost へのビルド＆配置（rsync over SSH）。
 # Secrets が未登録の間は何もせず成功で終わる（Vercel運用中に入れても安全）。
 # 必要な Secrets（リポジトリの Settings → Secrets and variables → Actions）:
-#   FTP_HOST      mixhostのFTPサーバー名
-#   FTP_USER      このサイト専用に作ったFTPアカウント
-#   FTP_PASSWORD  そのパスワード
-#   FTP_DIR       （任意）配置先。専用FTPアカウントの直下なら未登録でよい
+#   SSH_HOST        mixhostのサーバー名（ik10006.mixhost.jp）
+#   SSH_USER        cPanelユーザー名
+#   SSH_PRIVATE_KEY 上記ユーザーのSSH秘密鍵（パスフレーズなし）
 #   画像実装後に追加: CREATORS_API_* （docs/mixhost-migration.md 参照）
 name: deploy-mixhost
+
 on:
   push:
     branches: [main]
   schedule:
     - cron: "17 */6 * * *" # 6時間ごと（UTC）。画像URLの24時間制限に対する余裕
   workflow_dispatch:
+
 concurrency:
   group: deploy-mixhost
   cancel-in-progress: false
+
 permissions:
   contents: read
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      FTP_HOST: ${{ secrets.FTP_HOST }}
-      FTP_USER: ${{ secrets.FTP_USER }}
-      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
-      FTP_DIR: ${{ secrets.FTP_DIR }}
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+      SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
     steps:
       - name: Secrets の有無を確認
         id: gate
         run: |
-          if [ -n "$FTP_HOST" ] && [ -n "$FTP_USER" ] && [ -n "$FTP_PASSWORD" ]; then
+          if [ -n "$SSH_HOST" ] && [ -n "$SSH_USER" ] && [ -n "$SSH_PRIVATE_KEY" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "FTPのSecretsが未登録のため、配置をスキップします。"
+            echo "SSHのSecretsが未登録のため、配置をスキップします。"
           fi
       - uses: actions/checkout@v4
         if: steps.gate.outputs.ready == 'true'
@@ -49,18 +51,21 @@ jobs:
           node build.mjs
           test -f dist/index.html && test -f dist/.htaccess && test -f dist/.ackovia-site
           test "$(find dist -name index.html | wc -l)" -ge 100
-      - name: 配置（FTPS）
+      - name: 配置（rsync over SSH）
         if: steps.gate.outputs.ready == 'true'
         run: |
-          sudo apt-get install -y -qq lftp >/dev/null
-          DIR="${FTP_DIR:-.}"
-          COMMON='set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate true; set net:max-retries 3; set net:timeout 30; set cmd:fail-exit true;'
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          REMOTE_DIR="public_html/ackovia.com"
+          SSH="ssh -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20"
           # 配置先にこのサイトの目印がある時だけ、不要になった古いファイルを消す。
           # 目印がない（初回、または配置先の指定違い）時は上書きのみで何も消さない。
-          if lftp -u "$FTP_USER","$FTP_PASSWORD" "$FTP_HOST" -e "$COMMON cd \"$DIR\"; cat .ackovia-site; bye" 2>/dev/null | grep -q '^capsule-hayami$'; then
+          if $SSH "$SSH_USER@$SSH_HOST" "cat $REMOTE_DIR/.ackovia-site" 2>/dev/null | grep -q '^capsule-hayami$'; then
             DELETE="--delete"
           else
             DELETE=""
             echo "目印ファイルがないため、削除なしで配置します。"
           fi
-          lftp -u "$FTP_USER","$FTP_PASSWORD" "$FTP_HOST" -e "$COMMON mirror -R $DELETE --parallel=4 --exclude-glob .well-known/ --exclude-glob cgi-bin/ dist \"$DIR\"; bye"
+          rsync -avz $DELETE --exclude '.well-known/' --exclude 'cgi-bin/' -e "$SSH" dist/ "$SSH_USER@$SSH_HOST:$REMOTE_DIR/"
