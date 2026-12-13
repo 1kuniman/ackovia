@@ -165,5 +165,34 @@ function DGS_URL() { return MACHINES.find((m) => m.slug == "genio").src; }
 
 writeFileSync(join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap.map((p) => `<url><loc>${cfg.origin}${p}</loc><lastmod>${CHECKED}</lastmod></url>`).join("\n")}\n</urlset>\n`);
 writeFileSync(join(OUT, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${cfg.origin}/sitemap.xml\n`);
+// 404ページ（Vercelは dist/404.html を自動で使う。mixhostは .htaccess の ErrorDocument で使う）
+page("/404/", `ページが見つかりません｜${cfg.siteName}`, "お探しのページは見つかりませんでした。", `<div class="h1"><h1>ページが見つかりません</h1><p>URLが変わったか、掲載を終了した可能性があります。</p></div><section><p><a href="/">トップで機種から探す</a>　<a href="/compat/">互換早見を見る</a></p></section>`, "", true);
+writeFileSync(join(OUT, "404.html"), readFileSync(join(OUT, "404", "index.html")));
+rmSync(join(OUT, "404"), { recursive: true });
+// mixhost（Apache互換）用の設定。Vercelでは使われない
+const host = new URL(cfg.origin).host;
+writeFileSync(join(OUT, ".htaccess"), `# build.mjs が生成。手で編集しない
+Options -Indexes
+ErrorDocument 404 /404.html
+<IfModule mod_rewrite.c>
+RewriteEngine On
+# http→https、www→wwwなし を1回の転送で
+# 証明書発行の確認用パスは転送しない
+RewriteCond %{REQUEST_URI} !^/\\.well-known/
+RewriteCond %{HTTPS} !=on [OR]
+RewriteCond %{HTTP_HOST} !^${host.replace(/\./g, "\\.")}$ [NC]
+RewriteRule ^ https://${host}%{REQUEST_URI} [R=301,L]
+</IfModule>
+<IfModule mod_headers.c>
+# HTMLは毎回サーバーに確認させる（定期ビルドの内容をすぐ反映するため）
+<FilesMatch "\\.(html|xml|txt)$">
+Header set Cache-Control "no-cache"
+</FilesMatch>
+Header always set X-Content-Type-Options "nosniff"
+Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+`);
+// デプロイ先が正しいフォルダかを確かめる目印（workflowが参照）
+writeFileSync(join(OUT, ".ackovia-site"), "capsule-hayami\n");
 const slugs = new Set(); for (const x of [...MACHINES, ...CAPSULES]) { if (slugs.has(x.slug)) throw new Error("slug重複: " + x.slug); slugs.add(x.slug); }
 console.log(`indexable ${sitemap.length} / machines ${MACHINES.length} / capsules ${CAPSULES.length}`);
