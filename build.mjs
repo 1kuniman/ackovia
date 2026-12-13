@@ -1,0 +1,169 @@
+// node build.mjs → dist/ に静的サイトを出力する。依存パッケージなし。
+import { mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { SYSTEMS, MACHINES, CAPSULES, INCOMPAT, CHECKED } from "./data.mjs";
+
+const cfg = JSON.parse(readFileSync(new URL("./site.config.json", import.meta.url)));
+const OUT = new URL("./dist/", import.meta.url).pathname;
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const jdate = (d) => { const [y, m, dd] = d.split("-"); return `${y}年${+m}月${+dd}日`; };
+const KIND = { black: "ブラック", milk: "ミルク入り", other: "お茶・ココア" };
+const BR = { S: "スターバックス ", B: "", N: "" };
+const full = (c) => BR[c.brand] + c.name;
+const long = (c) => `${SYSTEMS[c.sys].brand}${c.sys == "dg-n" ? " ネオ" : c.sys == "ne-v" ? " ヴァーチュオ" : ""} ${full(c)}`;
+const amazon = (c) => `https://www.amazon.co.jp/s?k=${encodeURIComponent(long(c))}${cfg.amazonTag ? "&tag=" + cfg.amazonTag : ""}`;
+const pack = (p) => p[1] == null ? `${p[0]}個（杯数未確認）` : p[0] == p[1] ? `${p[0]}個＝${p[1]}杯` : `${p[0]}個 → ${p[1]}杯`;
+const bySys = (s) => CAPSULES.filter((c) => c.sys == s);
+const mOf = (s) => MACHINES.filter((m) => m.sys == s);
+const incompatOf = (s) => INCOMPAT.filter((i) => i.a == s || i.b == s).map((i) => ({ ...i, other: i.a == s ? i.b : i.a }));
+const tags = (c) => [c.decaf && "カフェインレス", c.ice && "アイス向け", c.flav && "フレーバー", c.milkuse && "ミルクレシピ向け", c.season].filter(Boolean);
+
+const CSS = `:root{--bg:#f2f3ef;--surface:#fff;--ink:#1b1f24;--muted:#5d6670;--line:#d7dad3;--accent:#1d3f9e;--accent-soft:#e4e9f8;--ok:#17734a;--no:#a6281f;--warn:#8a5a00;--body:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;--num:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171b;--surface:#1c2026;--ink:#e9ebee;--muted:#9aa3ad;--line:#333a43;--accent:#9db4ff;--accent-soft:#232c47;--ok:#5fd09a;--no:#ff8f85;--warn:#e2b55a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171b;--surface:#1c2026;--ink:#e9ebee;--muted:#9aa3ad;--line:#333a43;--accent:#9db4ff;--accent-soft:#232c47;--ok:#5fd09a;--no:#ff8f85;--warn:#e2b55a;color-scheme:dark}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.7 var(--body)}
+.wrap{max-width:720px;margin:0 auto;padding:16px 16px 48px;display:grid;gap:26px}h1,h2,h3{margin:0;text-wrap:balance;line-height:1.35}h1{font-size:1.45rem}h2{font-size:1.05rem}a{color:var(--accent)}
+button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding-bottom:10px}.hd a{font-weight:700;text-decoration:none;color:var(--ink)}.hd nav{display:flex;gap:14px;font-size:.84rem}.hd nav a{font-weight:400;color:var(--accent)}
+.bc{font-size:.78rem;color:var(--muted)}.bc a{color:var(--muted)}.lead{margin:6px 0 0;color:var(--muted);font-size:.9rem}
+.step h2{display:flex;gap:8px;align-items:baseline}.step h2 b{font-family:var(--num);color:var(--accent)}
+.seg{display:flex;gap:8px;margin-top:10px}.seg button{flex:1;background:var(--surface);border:1.5px solid var(--line);border-radius:6px;padding:10px;font-weight:700;min-height:48px}.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grp{margin-top:12px;display:grid;gap:8px}.grp-h{font-size:.8rem;color:var(--muted);display:flex;align-items:center;gap:8px}
+.shape{width:18px;height:14px;border:2px solid var(--muted);flex:none}.shape.cap{border-radius:3px 3px 9px 9px}.shape.pod{height:7px;border-radius:9px}.shape.dome{border-radius:9px 9px 2px 2px}
+.mach{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.mach button{background:var(--surface);border:1.5px solid var(--line);border-radius:6px;padding:10px 12px;text-align:left;font-weight:500;line-height:1.35;min-height:48px}
+.mach button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 4px 0 0 var(--accent)}.mach small{display:block;color:var(--muted);font-weight:400;font-size:.72rem}
+details.old{margin-top:2px}details.old summary{font-size:.84rem;color:var(--accent);cursor:pointer;padding:6px 0}details.old .mach{margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.chips button{background:transparent;border:1.5px solid var(--line);border-radius:999px;padding:6px 14px;font-size:.9rem;min-height:40px}.chips button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.res-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:6px}.res-h span{font-family:var(--num);font-size:.86rem;color:var(--muted);white-space:nowrap}
+.list{list-style:none;margin:0;padding:0}.row{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row .n{font-weight:700;line-height:1.4}.row .n a{color:var(--ink)}.tg{font-style:normal;font-weight:500;font-size:.72rem;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:0 5px;margin-left:6px;white-space:nowrap}
+.row .cnt{font-family:var(--num);font-variant-numeric:tabular-nums;text-align:right;font-size:.84rem;line-height:1.5;white-space:nowrap}.row .f{grid-column:1/-1;font-size:.8rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:2px 14px}.row .f a{white-space:nowrap}
+.empty{padding:20px 0;color:var(--muted)}.no{border-left:4px solid var(--no);padding:8px 12px;background:var(--surface);font-size:.88rem}.no b{color:var(--no)}.no p{margin:4px 0}.no small{color:var(--muted)}
+.ok{border-left:4px solid var(--ok);padding:8px 12px;background:var(--surface);font-size:.9rem}
+.spec{width:100%;border-collapse:collapse;font-size:.92rem}.spec th,.spec td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}.spec th{width:34%;color:var(--muted);font-weight:500}
+.btns{display:flex;flex-wrap:wrap;gap:8px}.btn{display:inline-block;padding:10px 16px;border-radius:6px;font-weight:700;text-decoration:none;border:1.5px solid var(--accent)}.btn.p{background:var(--accent);color:var(--bg)}
+.links{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.9rem;list-style:none;margin:8px 0 0;padding:0}
+.ft{font-size:.78rem;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}.ft ul{margin:6px 0;padding-left:18px}.ft p{margin:6px 0}`;
+
+const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`;
+const crumb = (items) => ld({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: items.map((x, i) => ({ "@type": "ListItem", position: i + 1, name: x[0], item: cfg.origin + x[1] })) });
+const sitemap = [];
+function page(path, title, desc, body, extra = "", noindex = false) {
+  if (!noindex) sitemap.push(path); else extra += `<meta name="robots" content="noindex,follow">`;
+  const html = `<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${cfg.origin}${path}">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website"><meta property="og:url" content="${cfg.origin}${path}">
+<style>${CSS}</style>${extra}${cfg.gaId ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${cfg.gaId}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","${cfg.gaId}")</script>` : ""}
+</head><body><div class="wrap">
+<header class="hd"><a href="/">${esc(cfg.siteName)}</a><nav><a href="/compat/">互換早見</a><a href="/about/">このサイトについて</a></nav></header>
+${body}
+<footer class="ft"><p>データ確認日：${jdate(CHECKED)}。購入前にパッケージの対応表示を確認してください。味の評価やおすすめ順位は掲載していません。</p>
+<p>${cfg.amazonTag ? "Amazonのアソシエイトとして、当サイトは適格販売により収入を得ています。" : ""}各社の名称は各社の商標です。当サイトはメーカーとは関係のない個人運営のサイトです。</p></footer>
+</div></body></html>`;
+  const f = join(OUT, path, "index.html"); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, html);
+}
+const row = (c) => `<li class="row"><div class="n"><a href="/c/${c.slug}/">${esc(full(c))}</a>${tags(c).map((t) => `<i class="tg">${esc(t)}</i>`).join("")}</div><div class="cnt">${c.packs.length ? c.packs.map(pack).join("<br>") : esc(c.cat || "")}</div><div class="f">${[c.g && `1個 ${esc(c.g)}g`, c.origin && `原産国 ${esc(c.origin)}`, c.al && `アレルギー表示 ${esc(c.al)}`].filter(Boolean).map((x) => `<span>${x}</span>`).join("")}<a href="${amazon(c)}" rel="nofollow sponsored">Amazonで探す</a></div></li>`;
+const noBlock = (s) => { const x = incompatOf(s); return x.length ? `<section class="no"><b>この系統では使えないもの</b>${x.map((i) => `<p>${esc(SYSTEMS[i.other].name)}用（${bySys(i.other).length}種）：${esc(i.text)}<br><small>${i.url ? `<a href="${i.url}">根拠</a>：` : ""}${esc(i.basis)}</small></p>`).join("")}</section>` : ""; };
+
+rmSync(OUT, { recursive: true, force: true });
+
+// ── トップ（早見ツール）
+const DATA = { S: SYSTEMS, M: MACHINES.map((m) => [m.slug, m.sys, m.name, m.note, m.status, m.model]), C: CAPSULES.map((c) => [c.slug, c.sys, c.brand, c.kind, c.name, c.packs, c.g || "", c.origin || "", c.al || "", [c.decaf, c.ice, c.flav, c.milkuse].map((x) => x ? 1 : 0).join(""), c.season || "", c.cat || ""]), I: INCOMPAT, tag: cfg.amazonTag };
+const TOOL = `<script>
+const D=${JSON.stringify(DATA)};const BR={S:"スターバックス ",B:"",N:""};
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const F=[["black","ブラック",c=>c[3]=="black"&&c[9][2]=="0"],["milk","ミルク入り",c=>c[3]=="milk"],["other","お茶・ココア",c=>c[3]=="other"],["decaf","カフェインレス",c=>c[9][0]=="1"],["ice","アイス向け",c=>c[9][1]=="1"],["flav","フレーバー",c=>c[9][2]=="1"],["sb","スターバックス",c=>c[2]=="S"],["big","30個以上の箱あり",c=>c[5].some(p=>p[0]>=30)]];
+let mi=0,br="dg";const on=new Set();
+function save(){try{localStorage.setItem("m",D.M[mi][0])}catch(e){}}
+function pick(slug){const i=D.M.findIndex(m=>m[0]==slug);if(i>=0){mi=i;br=D.M[i][1].slice(0,2);return true}}
+function btn(m,i){return '<button type="button" data-i="'+i+'" aria-pressed="'+(i==mi)+'">'+esc(m[2])+(m[5]||m[3]?'<small>'+esc([m[5],m[3]].filter(Boolean).join("・"))+'</small>':'')+'</button>'}
+function machines(){$("seg").innerHTML=[["dg","ドルチェ グスト"],["ne","ネスプレッソ"]].map(b=>'<button type="button" data-b="'+b[0]+'" aria-pressed="'+(br==b[0])+'">'+b[1]+'</button>').join("");
+ $("ms").innerHTML=Object.keys(D.S).filter(s=>s.slice(0,2)==br).map(s=>{const now=[],old=[];D.M.forEach((m,i)=>{if(m[1]==s)(m[4]=="now"?now:old).push(btn(m,i))});
+  return '<div class="grp"><div class="grp-h"><span class="shape '+D.S[s].shape+'"></span>'+esc(D.S[s].name)+'（'+esc(D.S[s].hint)+'）</div><div class="mach">'+now.join("")+'</div>'+(old.length?'<details class="old"'+(D.M[mi][1]==s&&D.M[mi][4]=="end"?" open":"")+'><summary>販売終了モデル '+old.length+'機種</summary><div class="mach">'+old.join("")+'</div></details>':'')+'</div>'}).join("")}
+function chips(){const s=D.M[mi][1],all=D.C.filter(c=>c[1]==s);$("chips").innerHTML=F.filter(f=>all.some(f[2])).map(f=>'<button type="button" data-f="'+f[0]+'" aria-pressed="'+on.has(f[0])+'">'+f[1]+'</button>').join("");[...on].forEach(k=>{if(!all.some(F.find(f=>f[0]==k)[2]))on.delete(k)})}
+function render(){const m=D.M[mi],s=m[1],S=D.S[s],all=D.C.filter(c=>c[1]==s),rows=all.filter(c=>F.every(f=>!on.has(f[0])||f[2](c)));
+ $("rt").innerHTML='<a href="/m/'+m[0]+'/">'+esc(m[2])+'</a> で使える'+S.unit;$("rc").textContent=rows.length+" / "+all.length+" 種";
+ $("list").innerHTML=rows.length?rows.map(c=>{const tg=[c[9][0]=="1"&&"カフェインレス",c[9][1]=="1"&&"アイス向け",c[9][2]=="1"&&"フレーバー",c[9][3]=="1"&&"ミルクレシピ向け",c[10]].filter(Boolean);
+  const cnt=c[5].length?c[5].map(p=>p[1]==null?p[0]+"個（杯数未確認）":p[0]==p[1]?p[0]+"個＝"+p[1]+"杯":p[0]+"個 → "+p[1]+"杯").join("<br>"):esc(c[11]);
+  const q=encodeURIComponent(S.brand+(s=="dg-n"?" ネオ":s=="ne-v"?" ヴァーチュオ":"")+" "+BR[c[2]]+c[4]);
+  const f=[c[6]&&"1個 "+esc(c[6])+"g",c[7]&&"原産国 "+esc(c[7]),c[8]&&"アレルギー表示 "+esc(c[8])].filter(Boolean).map(x=>"<span>"+x+"</span>");
+  f.push('<a href="https://www.amazon.co.jp/s?k='+q+(D.tag?"&tag="+D.tag:"")+'" rel="nofollow sponsored">Amazonで探す</a>');
+  return '<li class="row"><div class="n"><a href="/c/'+c[0]+'/">'+esc(BR[c[2]]+c[4])+'</a>'+tg.map(t=>'<i class="tg">'+esc(t)+'</i>').join("")+'</div><div class="cnt">'+cnt+'</div><div class="f">'+f.join("")+'</div></li>'}).join(""):'<li class="empty">この条件に合うものはありません。絞り込みを1つ外してみてください。</li>';
+ const x=D.I.filter(i=>i.a==s||i.b==s);$("no").innerHTML=x.length?'<b>この機種では使えないもの</b>'+x.map(i=>{const o=i.a==s?i.b:i.a;return '<p>'+esc(D.S[o].name)+'用（'+D.C.filter(c=>c[1]==o).length+'種）：'+esc(i.text)+'<br><small>'+esc(i.basis)+'</small></p>'}).join(""):"";$("no").hidden=!x.length;
+ $("sn").textContent=m[4]=="end"?"販売終了モデルです。現行のオリジナル用カプセルが使える旨のメーカー文面は未確認です。取扱説明書とパッケージで確認してください。":S.note;$("sn").hidden=!$("sn").textContent}
+function go(){machines();chips();render()}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.b){br=b.dataset.b;mi=D.M.findIndex(m=>m[1].slice(0,2)==br);on.clear()}
+ else if(b.dataset.i!=null){const p=D.M[mi][1];mi=+b.dataset.i;if(D.M[mi][1]!=p)on.clear();try{history.replaceState(null,"","#"+D.M[mi][0])}catch(e){}save()}
+ else if(b.dataset.f){on.has(b.dataset.f)?on.delete(b.dataset.f):on.add(b.dataset.f)}else return;go()});
+let saved="";try{saved=localStorage.getItem("m")||""}catch(e){}
+pick(location.hash.slice(1))||pick(saved);addEventListener("hashchange",()=>{if(pick(location.hash.slice(1)))go()});go();
+</script>`;
+const first = MACHINES[0], firstAll = bySys(first.sys);
+page("/", `${cfg.siteName}｜機種を選ぶと使えるカプセルだけが分かる`, `ドルチェ グスト・ネスプレッソの機種を選ぶと、その機種で使えるカプセル・ポッドだけを一覧表示。個数と杯数、カフェインレス、アイス向けで絞り込めます。全${CAPSULES.length}種・${MACHINES.length}機種、出典つき。`,
+`<section><h1>機種を選ぶと、使えるカプセルだけ残ります</h1><p class="lead">${CAPSULES.length}種・${MACHINES.length}機種を掲載。個数と杯数の違いも並べて表示します。</p></section>
+<section class="step"><h2><b>1</b>お使いのマシン</h2><div class="seg" id="seg"></div><div id="ms"></div></section>
+<section class="step"><h2><b>2</b>絞り込み（複数選べます）</h2><div class="chips" id="chips"></div></section>
+<section aria-live="polite"><div class="res-h"><h2 id="rt">${esc(first.name)} で使えるカプセル</h2><span id="rc">${firstAll.length} 種</span></div><ul class="list" id="list">${firstAll.map(row).join("")}</ul><p class="lead" id="sn"></p></section>
+<section class="no" id="no"></section>
+<section><h2>機種の一覧から探す</h2>${Object.keys(SYSTEMS).map((s) => `<h3 style="font-size:.9rem;margin-top:12px">${esc(SYSTEMS[s].name)}</h3><ul class="links">${mOf(s).map((m) => `<li><a href="/m/${m.slug}/">${esc(m.name)}</a></li>`).join("")}</ul>`).join("")}</section>${TOOL}`,
+ld({ "@context": "https://schema.org", "@type": "WebSite", name: cfg.siteName, url: cfg.origin + "/" }));
+
+// ── 機種ページ
+for (const m of MACHINES) {
+  const S = SYSTEMS[m.sys], all = bySys(m.sys), ended = m.status == "end";
+  const groups = m.sys.startsWith("dg") ? Object.keys(KIND).map((k) => [KIND[k], all.filter((c) => c.kind == k)]) : [...new Set(all.map((c) => c.cat))].map((k) => [k, all.filter((c) => c.cat == k)]);
+  page(`/m/${m.slug}/`, `${m.name}で使える${S.unit}一覧（全${all.length}種）｜${S.brand}`, `${S.brand} ${m.name}${m.model ? `（${m.model}）` : ""}で使える${S.unit}を全${all.length}種掲載。個数と杯数、カフェインレス、アイス向け、使えない${S.unit}も分かります。確認日${jdate(CHECKED)}。`,
+`<nav class="bc"><a href="/">トップ</a> › ${esc(S.name)}</nav>
+<section><h1>${esc(m.name)}で使える${S.unit}（全${all.length}種）</h1><p class="lead">${esc(S.brand)}・${esc(S.name)}${m.model ? `・型番 ${esc(m.model)}` : ""}${m.type ? `・${esc(m.type)}` : ""}${m.note ? `・${esc(m.note)}` : ""}${ended ? "・販売終了モデル" : ""}</p></section>
+${ended ? `<section class="no"><b>販売終了モデルです。</b><p>メーカーの販売終了モデル一覧に掲載されている機種で、${esc(S.name)}用の${S.unit}を使う系統です。現行の${S.unit}すべてが使える旨のメーカー文面は未確認です。取扱説明書とパッケージの対応表示を確認してください。</p></section>` : `<section class="ok">${esc(m.name)}は${esc(S.name)}の機種です。下の${all.length}種が${esc(S.name)}用として販売されています。</section>`}
+${groups.filter((g) => g[1].length).map((g) => `<section><div class="res-h"><h2>${esc(g[0])}</h2><span>${g[1].length} 種</span></div><ul class="list">${g[1].map(row).join("")}</ul></section>`).join("")}
+${noBlock(m.sys)}
+<section><h2>同じ系統の機種</h2><ul class="links">${mOf(m.sys).filter((x) => x != m).map((x) => `<li><a href="/m/${x.slug}/">${esc(x.name)}</a></li>`).join("")}</ul></section>
+<section class="ft" style="border:0;padding:0"><p>出典：<a href="${S.srcUrl}">${esc(S.src)}</a>、<a href="${m.src}">${esc(m.name)}の掲載ページ</a>。${esc(S.note)}</p></section>`,
+crumb([["トップ", "/"], [m.name, `/m/${m.slug}/`]]) + ld({ "@context": "https://schema.org", "@type": "ItemList", name: `${m.name}で使える${S.unit}`, numberOfItems: all.length, itemListElement: all.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: full(c), url: `${cfg.origin}/c/${c.slug}/` })) }));
+}
+
+// ── カプセルページ
+for (const c of CAPSULES) {
+  const S = SYSTEMS[c.sys], ms = mOf(c.sys), now = ms.filter((m) => m.status == "now"), old = ms.filter((m) => m.status == "end");
+  const milk2 = c.packs.some((p) => p[1] != null && p[0] == p[1] * 2);
+  const rowsT = [["系統", `${S.name}（${S.unit}）`], c.cat && ["分類", c.cat], c.kind && c.sys.startsWith("dg") && ["種類", KIND[c.kind]], c.packs.length && ["個数と杯数", c.packs.map(pack).join("、")], c.g && ["1個の重さ", c.g + "g"], c.beans && ["生豆生産国", c.beans], c.origin && ["原産国", c.origin], c.al && ["アレルギー表示", c.al], c.ext && ["抽出の表記", c.ext], tags(c).length && ["特徴", tags(c).join("、")]].filter(Boolean);
+  const rel = bySys(c.sys).filter((x) => x != c && (x.kind == c.kind && x.cat == c.cat)).slice(0, 8);
+  page(`/c/${c.slug}/`, `${long(c)}｜${c.packs.length ? "使える機種・個数と杯数" : "使える機種と分類"}`, `${long(c)}が使える機種${now.length}機種と、使えない機種を掲載。${c.packs.length ? "個数と杯数は" + c.packs.map(pack).join("、") + "。" : ""}${c.origin ? "原産国" + c.origin + "。" : ""}確認日${jdate(CHECKED)}。`,
+`<nav class="bc"><a href="/">トップ</a> › ${esc(S.name)}</nav>
+<section><h1>${esc(long(c))}</h1><p class="lead">${esc(S.name)}用の${S.unit}${c.season ? `・${esc(c.season)}` : ""}</p></section>
+${milk2 ? `<section class="ok">コーヒーとミルクの2個で1杯になる種類です。箱の「個数」の半分が杯数です。</section>` : ""}
+<section><h2>使える機種</h2><ul class="links">${now.map((m) => `<li><a href="/m/${m.slug}/">${esc(m.name)}</a></li>`).join("")}</ul>${old.length ? `<p class="lead">販売終了モデル（${old.map((m) => `<a href="/m/${m.slug}/">${esc(m.name)}</a>`).join("、")}）も同じ系統ですが、使える旨のメーカー文面は未確認です。</p>` : ""}</section>
+${noBlock(c.sys)}
+<section><h2>公式に記載のある項目</h2><table class="spec">${rowsT.map((r) => `<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join("")}</table><p class="lead">カフェイン量・カロリーは公式ページで文字として確認できなかったため掲載していません。</p></section>
+<section class="btns"><a class="btn p" href="${amazon(c)}" rel="nofollow sponsored">Amazonで探す</a><a class="btn" href="${c.src}">公式の商品ページ</a></section>
+${rel.length ? `<section><h2>同じ系統・同じ分類</h2><ul class="links">${rel.map((x) => `<li><a href="/c/${x.slug}/">${esc(full(x))}</a></li>`).join("")}</ul></section>` : ""}
+<section class="ft" style="border:0;padding:0"><p>出典：<a href="${c.src}">${esc(S.src)}の商品ページ</a>。${esc(S.note)}</p></section>`,
+crumb([["トップ", "/"], [S.name, `/m/${now[0].slug}/`], [full(c), `/c/${c.slug}/`]]), !c.packs.length && !c.g);
+}
+
+// ── 互換早見
+const keys = Object.keys(SYSTEMS);
+page("/compat/", `カプセル・ポッドの互換早見｜ドルチェ グスト ネオ・オリジナル、ネスプレッソ`, `ドルチェ グスト オリジナルとネオ、ネスプレッソ オリジナルとヴァーチュオで、どの機種にどのカプセル・ポッドが使えるかを系統ごとに整理。根拠と確認状況を明記。`,
+`<nav class="bc"><a href="/">トップ</a> › 互換早見</nav><section><h1>カプセル・ポッドの互換早見</h1><p class="lead">名前が似ていても、系統が違うと使えません。箱を買う前に、機種の系統を確認してください。</p></section>
+${keys.map((s) => `<section><div class="res-h"><h2>${esc(SYSTEMS[s].name)}</h2><span>${bySys(s).length} 種・${mOf(s).length} 機種</span></div><p class="lead"><span class="shape ${SYSTEMS[s].shape}" style="display:inline-block;vertical-align:-1px;margin-right:6px"></span>${esc(SYSTEMS[s].hint)}</p><ul class="links">${mOf(s).map((m) => `<li><a href="/m/${m.slug}/">${esc(m.name)}</a></li>`).join("")}</ul></section>`).join("")}
+<section><h2>使えない組み合わせと根拠</h2>${INCOMPAT.map((i) => `<div class="no" style="margin-top:8px"><b>${esc(SYSTEMS[i.a].name)} ⇔ ${esc(SYSTEMS[i.b].name)}</b><p>${esc(i.text)}<br><small>${i.url ? `<a href="${i.url}">根拠</a>：` : ""}${esc(i.basis)}</small></p></div>`).join("")}</section>`,
+crumb([["トップ", "/"], ["互換早見", "/compat/"]]));
+
+// ── このサイトについて
+page("/about/", `このサイトについて｜${cfg.siteName}`, `${cfg.siteName}の掲載方針、出典、広告について。`,
+`<nav class="bc"><a href="/">トップ</a> › このサイトについて</nav><section><h1>このサイトについて</h1></section>
+<section><h2>掲載方針</h2><ul><li>メーカーや公式販売店のページに書かれている事実だけを載せます。確認できなかった項目は「未確認」と書くか、載せません。</li><li>味の評価、おすすめ順位、飲んだ感想は載せません。</li><li>価格は変わるため載せません。</li><li>互換カプセル（メーカー以外が作るカプセル）は、メーカーの推奨外で故障時に保証の対象外になる場合があります。</li></ul></section>
+<section><h2>出典</h2><ul>${keys.map((s) => `<li>${esc(SYSTEMS[s].name)}：<a href="${SYSTEMS[s].srcUrl}">${esc(SYSTEMS[s].src)}</a></li>`).join("")}<li>ドルチェ グストの販売終了モデル：<a href="${DGS_URL()}">ネスレ日本「ドルチェ グスト」の販売終了モデル一覧</a></li></ul><p>データ確認日：${jdate(CHECKED)}</p></section>
+<section><h2>広告について</h2><p>このサイトはAmazonアソシエイト・プログラムに参加しています。「Amazonで探す」のリンクから購入されると、運営者が紹介料を受け取る場合があります。掲載内容や並び順は紹介料の有無で変えていません。</p></section>
+${cfg.contactUrl ? `<section><h2>お問い合わせ</h2><p><a href="${cfg.contactUrl}">お問い合わせフォーム</a></p></section>` : ""}`,
+crumb([["トップ", "/"], ["このサイトについて", "/about/"]]));
+function DGS_URL() { return MACHINES.find((m) => m.slug == "genio").src; }
+
+writeFileSync(join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap.map((p) => `<url><loc>${cfg.origin}${p}</loc><lastmod>${CHECKED}</lastmod></url>`).join("\n")}\n</urlset>\n`);
+writeFileSync(join(OUT, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${cfg.origin}/sitemap.xml\n`);
+const slugs = new Set(); for (const x of [...MACHINES, ...CAPSULES]) { if (slugs.has(x.slug)) throw new Error("slug重複: " + x.slug); slugs.add(x.slug); }
+console.log(`indexable ${sitemap.length} / machines ${MACHINES.length} / capsules ${CAPSULES.length}`);
