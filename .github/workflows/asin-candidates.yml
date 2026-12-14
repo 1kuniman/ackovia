@@ -1,0 +1,32 @@
+# ASIN候補の検索（手動実行のみ）。結果は実行ページの Artifacts から1日以内にダウンロードする。
+# 必要な Secrets: CREATORS_API_CLIENT_ID / CREATORS_API_CLIENT_SECRET
+name: asin-candidates
+on:
+  workflow_dispatch:
+    inputs:
+      systems:
+        description: "対象の系統（カンマ区切り）: dg-o,dg-n,ne-o,ne-v"
+        default: "dg-o,dg-n"
+permissions:
+  contents: read
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 候補を検索
+        env:
+          CREATORS_API_CLIENT_ID: ${{ secrets.CREATORS_API_CLIENT_ID }}
+          CREATORS_API_CLIENT_SECRET: ${{ secrets.CREATORS_API_CLIENT_SECRET }}
+          SYSTEMS: ${{ inputs.systems }}
+        run: node scripts/find-asins.mjs "$SYSTEMS"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asin-candidates
+          path: asin-candidates.md
+          retention-days: 1
+          if-no-files-found: ignore
