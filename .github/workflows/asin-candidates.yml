@@ -1,5 +1,5 @@
 # ASIN候補の検索（手動実行のみ）。結果は実行ページの Artifacts から1日以内にダウンロードする。
-# 必要な Secrets: CREATORS_API_CLIENT_ID / CREATORS_API_CLIENT_SECRET
+# 必要な Secrets: CREATORS_API_CREDENTIAL_ID / CREATORS_API_CREDENTIAL_SECRET（発行画面の Credential ID / Secret）
 name: asin-candidates
 on:
   workflow_dispatch:
@@ -20,8 +20,8 @@ jobs:
           node-version: 22
       - name: 候補を検索
         env:
-          CREATORS_API_CLIENT_ID: ${{ secrets.CREATORS_API_CLIENT_ID }}
-          CREATORS_API_CLIENT_SECRET: ${{ secrets.CREATORS_API_CLIENT_SECRET }}
+          CREATORS_API_CLIENT_ID: ${{ secrets.CREATORS_API_CREDENTIAL_ID }}
+          CREATORS_API_CLIENT_SECRET: ${{ secrets.CREATORS_API_CREDENTIAL_SECRET }}
           SYSTEMS: ${{ inputs.systems }}
         run: node scripts/find-asins.mjs "$SYSTEMS"
       - uses: actions/upload-artifact@v4
