@@ -4,7 +4,7 @@
 #   SSH_HOST        mixhostのサーバー名（ik10006.mixhost.jp）
 #   SSH_USER        cPanelユーザー名
 #   SSH_PRIVATE_KEY 上記ユーザーのSSH秘密鍵（パスフレーズなし）
-#   画像実装後に追加: CREATORS_API_* （docs/mixhost-migration.md 参照）
+#   CREATORS_API_CLIENT_ID / CREATORS_API_CLIENT_SECRET  商品画像用（未登録なら画像なしで配置）
 name: deploy-mixhost
 
 on:
@@ -45,6 +45,14 @@ jobs:
         if: steps.gate.outputs.ready == 'true'
         with:
           node-version: 22
+      - name: 商品画像のURLを取得（失敗してもビルドは続ける）
+        if: steps.gate.outputs.ready == 'true'
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          CREATORS_API_CLIENT_ID: ${{ secrets.CREATORS_API_CLIENT_ID }}
+          CREATORS_API_CLIENT_SECRET: ${{ secrets.CREATORS_API_CLIENT_SECRET }}
+        run: node scripts/fetch-images.mjs
       - name: ビルド
         if: steps.gate.outputs.ready == 'true'
         run: |
