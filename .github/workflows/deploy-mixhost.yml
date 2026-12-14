@@ -11,7 +11,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "17 */6 * * *" # 6時間ごと（UTC）。画像URLの24時間制限に対する余裕
+    - cron: "23 */6 * * *" # 6時間ごと（UTC）。画像URLの24時間制限に対する余裕
   workflow_dispatch:
 
 concurrency:
