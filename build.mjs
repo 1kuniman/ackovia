@@ -11,7 +11,13 @@ const KIND = { black: "ブラック", milk: "ミルク入り", other: "お茶・
 const BR = { S: "スターバックス ", B: "", N: "" };
 const full = (c) => BR[c.brand] + c.name;
 const long = (c) => `${SYSTEMS[c.sys].brand}${c.sys == "dg-n" ? " ネオ" : c.sys == "ne-v" ? " ヴァーチュオ" : ""} ${full(c)}`;
-const amazon = (c) => `https://www.amazon.co.jp/s?k=${encodeURIComponent(long(c))}${cfg.amazonTag ? "&tag=" + cfg.amazonTag : ""}`;
+// ASINが確定している商品は商品ページへ直行、未確定は検索結果へ。ASINは asins.json（人が確認したものだけ）。
+const ASINS = JSON.parse(readFileSync(new URL("./asins.json", import.meta.url)));
+for (const [slug, a] of Object.entries(ASINS)) { if (!/^[A-Z0-9]{10}$/.test(a)) throw new Error("ASINの形式が不正: " + slug); if (!CAPSULES.some((c) => c.slug == slug)) throw new Error("asins.json に未知のslug: " + slug); }
+const asinOf = (c) => ASINS[c.slug] || "";
+const TAGQ = cfg.amazonTag ? "tag=" + cfg.amazonTag : "";
+const amazon = (c) => asinOf(c) ? `https://www.amazon.co.jp/dp/${asinOf(c)}${TAGQ ? "?" + TAGQ : ""}` : `https://www.amazon.co.jp/s?k=${encodeURIComponent(long(c))}${TAGQ ? "&" + TAGQ : ""}`;
+const amzLabel = (c) => asinOf(c) ? "Amazonで見る" : "Amazonで探す";
 const pack = (p) => p[1] == null ? `${p[0]}個（杯数未確認）` : p[0] == p[1] ? `${p[0]}個＝${p[1]}杯` : `${p[0]}個 → ${p[1]}杯`;
 const bySys = (s) => CAPSULES.filter((c) => c.sys == s);
 const mOf = (s) => MACHINES.filter((m) => m.sys == s);
@@ -64,13 +70,13 @@ ${body}
 </div></body></html>`;
   const f = join(OUT, path, "index.html"); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, html);
 }
-const row = (c) => `<li class="row"><div class="n"><a href="/c/${c.slug}/">${esc(full(c))}</a>${tags(c).map((t) => `<i class="tg">${esc(t)}</i>`).join("")}</div><div class="cnt">${c.packs.length ? c.packs.map(pack).join("<br>") : esc(c.cat || "")}</div><div class="f">${[c.g && `1個 ${esc(c.g)}g`, c.origin && `原産国 ${esc(c.origin)}`, c.al && `アレルギー表示 ${esc(c.al)}`].filter(Boolean).map((x) => `<span>${x}</span>`).join("")}<a href="${amazon(c)}" rel="nofollow sponsored">Amazonで探す</a></div></li>`;
+const row = (c) => `<li class="row"><div class="n"><a href="/c/${c.slug}/">${esc(full(c))}</a>${tags(c).map((t) => `<i class="tg">${esc(t)}</i>`).join("")}</div><div class="cnt">${c.packs.length ? c.packs.map(pack).join("<br>") : esc(c.cat || "")}</div><div class="f">${[c.g && `1個 ${esc(c.g)}g`, c.origin && `原産国 ${esc(c.origin)}`, c.al && `アレルギー表示 ${esc(c.al)}`].filter(Boolean).map((x) => `<span>${x}</span>`).join("")}<a href="${amazon(c)}" rel="nofollow sponsored">${amzLabel(c)}</a></div></li>`;
 const noBlock = (s) => { const x = incompatOf(s); return x.length ? `<section class="no"><b>この系統では使えないもの</b>${x.map((i) => `<p>${esc(SYSTEMS[i.other].name)}用（${bySys(i.other).length}種）：${esc(i.text)}<br><small>${i.url ? `<a href="${i.url}">根拠</a>：` : ""}${esc(i.basis)}</small></p>`).join("")}</section>` : ""; };
 
 rmSync(OUT, { recursive: true, force: true });
 
 // ── トップ（早見ツール）
-const DATA = { S: SYSTEMS, M: MACHINES.map((m) => [m.slug, m.sys, m.name, m.note, m.status, m.model]), C: CAPSULES.map((c) => [c.slug, c.sys, c.brand, c.kind, c.name, c.packs, c.g || "", c.origin || "", c.al || "", [c.decaf, c.ice, c.flav, c.milkuse].map((x) => x ? 1 : 0).join(""), c.season || "", c.cat || ""]), I: INCOMPAT, tag: cfg.amazonTag };
+const DATA = { S: SYSTEMS, M: MACHINES.map((m) => [m.slug, m.sys, m.name, m.note, m.status, m.model]), C: CAPSULES.map((c) => [c.slug, c.sys, c.brand, c.kind, c.name, c.packs, c.g || "", c.origin || "", c.al || "", [c.decaf, c.ice, c.flav, c.milkuse].map((x) => x ? 1 : 0).join(""), c.season || "", c.cat || "", asinOf(c)]), I: INCOMPAT, tag: cfg.amazonTag };
 const TOOL = `<script>
 const D=${JSON.stringify(DATA)};const BR={S:"スターバックス ",B:"",N:""};
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -89,7 +95,7 @@ function render(){const m=D.M[mi],s=m[1],S=D.S[s],all=D.C.filter(c=>c[1]==s),row
   const cnt=c[5].length?c[5].map(p=>p[1]==null?p[0]+"個（杯数未確認）":p[0]==p[1]?p[0]+"個＝"+p[1]+"杯":p[0]+"個 → "+p[1]+"杯").join("<br>"):esc(c[11]);
   const q=encodeURIComponent(S.brand+(s=="dg-n"?" ネオ":s=="ne-v"?" ヴァーチュオ":"")+" "+BR[c[2]]+c[4]);
   const f=[c[6]&&"1個 "+esc(c[6])+"g",c[7]&&"原産国 "+esc(c[7]),c[8]&&"アレルギー表示 "+esc(c[8])].filter(Boolean).map(x=>"<span>"+x+"</span>");
-  f.push('<a href="https://www.amazon.co.jp/s?k='+q+(D.tag?"&tag="+D.tag:"")+'" rel="nofollow sponsored">Amazonで探す</a>');
+  f.push(c[12]?'<a href="https://www.amazon.co.jp/dp/'+c[12]+(D.tag?"?tag="+D.tag:"")+'" rel="nofollow sponsored">Amazonで見る</a>':'<a href="https://www.amazon.co.jp/s?k='+q+(D.tag?"&tag="+D.tag:"")+'" rel="nofollow sponsored">Amazonで探す</a>');
   return '<li class="row"><div class="n"><a href="/c/'+c[0]+'/">'+esc(BR[c[2]]+c[4])+'</a>'+tg.map(t=>'<i class="tg">'+esc(t)+'</i>').join("")+'</div><div class="cnt">'+cnt+'</div><div class="f">'+f.join("")+'</div></li>'}).join(""):'<li class="empty">この条件に合うものはありません。絞り込みを1つ外してみてください。</li>';
  const x=D.I.filter(i=>i.a==s||i.b==s);$("no").innerHTML=x.length?'<b>この機種では使えないもの</b>'+x.map(i=>{const o=i.a==s?i.b:i.a;return '<p>'+esc(D.S[o].name)+'用（'+D.C.filter(c=>c[1]==o).length+'種）：'+esc(i.text)+'<br><small>'+esc(i.basis)+'</small></p>'}).join(""):"";$("no").hidden=!x.length;
  $("sn").textContent=m[4]=="end"?"販売終了モデルです。現行のオリジナル用カプセルが使える旨のメーカー文面は未確認です。取扱説明書とパッケージで確認してください。":S.note;$("sn").hidden=!$("sn").textContent}
@@ -139,7 +145,7 @@ ${milk2 ? `<section class="ok">コーヒーとミルクの2個で1杯になる�
 <section><h2>使える機種</h2><ul class="links">${now.map((m) => `<li><a href="/m/${m.slug}/">${esc(m.name)}</a></li>`).join("")}</ul>${old.length ? `<p class="lead">販売終了モデル（${old.map((m) => `<a href="/m/${m.slug}/">${esc(m.name)}</a>`).join("、")}）も同じ系統ですが、使える旨のメーカー文面は未確認です。</p>` : ""}</section>
 ${noBlock(c.sys)}
 <section><h2>公式に記載のある項目</h2><table class="spec">${rowsT.map((r) => `<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join("")}</table><p class="lead">カフェイン量・カロリーは公式ページで文字として確認できなかったため掲載していません。</p></section>
-<section class="btns"><a class="btn p" href="${amazon(c)}" rel="nofollow sponsored">Amazonで探す</a><a class="btn" href="${c.src}">公式の商品ページ</a></section>
+<section class="btns"><a class="btn p" href="${amazon(c)}" rel="nofollow sponsored">${amzLabel(c)}</a><a class="btn" href="${c.src}">公式の商品ページ</a></section>
 ${rel.length ? `<section><h2>同じ系統・同じ分類</h2><ul class="links">${rel.map((x) => `<li><a href="/c/${x.slug}/">${esc(full(x))}</a></li>`).join("")}</ul></section>` : ""}
 <section class="ft" style="border:0;padding:0"><p>出典：<a href="${c.src}">${esc(S.src)}の商品ページ</a>。${esc(S.note)}</p></section>`,
 crumb([["トップ", "/"], [S.name, `/m/${now[0].slug}/`], [full(c), `/c/${c.slug}/`]]), !c.packs.length && !c.g);
@@ -158,7 +164,7 @@ page("/about/", `このサイトについて｜${cfg.siteName}`, `${cfg.siteName
 `<nav class="bc"><a href="/">トップ</a> › このサイトについて</nav><section><h1>このサイトについて</h1></section>
 <section><h2>掲載方針</h2><ul><li>メーカーや公式販売店のページに書かれている事実だけを載せます。確認できなかった項目は「未確認」と書くか、載せません。</li><li>味の評価、おすすめ順位、飲んだ感想は載せません。</li><li>価格は変わるため載せません。</li><li>互換カプセル（メーカー以外が作るカプセル）は、メーカーの推奨外で故障時に保証の対象外になる場合があります。</li></ul></section>
 <section><h2>出典</h2><ul>${keys.map((s) => `<li>${esc(SYSTEMS[s].name)}：<a href="${SYSTEMS[s].srcUrl}">${esc(SYSTEMS[s].src)}</a></li>`).join("")}<li>ドルチェ グストの販売終了モデル：<a href="${DGS_URL()}">ネスレ日本「ドルチェ グスト」の販売終了モデル一覧</a></li></ul><p>データ確認日：${jdate(CHECKED)}</p></section>
-<section><h2>広告について</h2><p>このサイトはAmazonアソシエイト・プログラムに参加しています。「Amazonで探す」のリンクから購入されると、運営者が紹介料を受け取る場合があります。掲載内容や並び順は紹介料の有無で変えていません。</p></section>
+<section><h2>広告について</h2><p>このサイトはAmazonアソシエイト・プログラムに参加しています。「Amazonで探す」「Amazonで見る」のリンクから購入されると、運営者が紹介料を受け取る場合があります。掲載内容や並び順は紹介料の有無で変えていません。</p></section>
 ${cfg.contactUrl ? `<section><h2>お問い合わせ</h2><p><a href="${cfg.contactUrl}">お問い合わせフォーム</a></p></section>` : ""}`,
 crumb([["トップ", "/"], ["このサイトについて", "/about/"]]));
 function DGS_URL() { return MACHINES.find((m) => m.slug == "genio").src; }
