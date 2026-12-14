@@ -71,7 +71,7 @@ function page(path, title, desc, body, extra = "", noindex = false) {
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${cfg.origin}${path}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website"><meta property="og:url" content="${cfg.origin}${path}">
-<style>${CSS}</style>${AMZ_HEAD()}${extra}${cfg.gaId ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${cfg.gaId}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","${cfg.gaId}")</script>` : ""}
+<style>${CSS}</style>${AMZ_HEAD()}${extra}${cfg.gaId ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${cfg.gaId}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","${cfg.gaId}");document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href*="amazon.co.jp"]');if(!a)return;var i=a.href.indexOf("/dp/"),n=i>0?a.href.substr(i+4,10):"";gtag("event","affiliate_click",{link_kind:n?"product":"search",asin:n,link_type:a.hasAttribute("data-amz")?"image":"text",transport_type:"beacon"})})</script>` : ""}
 </head><body><div class="wrap">
 <header class="hd"><a href="/">${esc(cfg.siteName)}</a><nav><a href="/compat/">互換早見</a><a href="/about/">このサイトについて</a></nav></header>
 ${body}
