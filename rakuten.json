@@ -1,0 +1,50 @@
+{
+  "_note": "楽天市場フォールバックの照合結果。Amazonで純正単品の直リンクがない商品のみ。楽天由来の商品名・価格は保存しない。affUrl は公式リンク作成ツールで生成したものだけを入れる（空の間は表示しない）。",
+  "items": {
+    "dolce-gusto-starbucks-iced-americano": {
+      "verdict": "ok",
+      "url": "https://item.rakuten.co.jp/dolce-gusto/0012483856/",
+      "shop": "ネスカフェ ドルチェ グスト公式店",
+      "system": "dg-o",
+      "packs": 12,
+      "checked": "2026-12-16",
+      "basis": "サイト掲載データの出典と同一の商品番号。楽天のカテゴリが「ドルチェ グスト オリジナル」シリーズ。入数は内容量表記で12個。代替配送の注記なし。ネオ版は別の商品番号（0012610955）",
+      "affUrl": "https://hb.afl.rakuten.co.jp/ichiba/5b0185d3.b38c20d7.5b0185d4.4cd74ea3/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fdolce-gusto%2F0012483856%2F&link_type=hybrid_url&ut=eyJwYWdlIjoiaXRlbSIsInR5cGUiOiJoeWJyaWRfdXJsIiwic2l6ZSI6IjI0MHgyNDAiLCJuYW0iOjEsIm5hbXAiOiJyaWdodCIsImNvbSI6MSwiY29tcCI6ImRvd24iLCJwcmljZSI6MCwiYm9yIjoxLCJjb2wiOjEsImJidG4iOjEsInByb2QiOjAsImFtcCI6ZmFsc2V9",
+      "visualCheck": "2026-12-16 Muse 目視確認済み（実ページ。公式店・純正単品・内容量×12個・在庫あり。商品ページ本文と共通バナーの遷移先に代替配送の記載なし）",
+      "note": "楽天の商品ページの商品番号欄は 0012539343 と表示されるが、URL（0012483856）で当該商品ページが開くことを確認済み（2026-12-16 Muse）。リンクの遷移先はURLの方"
+    },
+    "dolce-gusto-neo-espresso": {
+      "verdict": "ok",
+      "url": "https://item.rakuten.co.jp/dolce-gusto/0012577620/",
+      "shop": "ネスカフェ ドルチェ グスト公式店",
+      "system": "dg-n",
+      "packs": 12,
+      "checked": "2026-12-16",
+      "basis": "サイト掲載データの出典と同一の商品番号。楽天のカテゴリが「ドルチェ グスト ネオ」シリーズ・紙製ポッド。入数は12P（12杯分）・内容量表記で12個。代替配送の注記なし",
+      "affUrl": "https://hb.afl.rakuten.co.jp/ichiba/5b0185d3.b38c20d7.5b0185d4.4cd74ea3/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fdolce-gusto%2F0012577620%2F&link_type=hybrid_url&ut=eyJwYWdlIjoiaXRlbSIsInR5cGUiOiJoeWJyaWRfdXJsIiwic2l6ZSI6IjI0MHgyNDAiLCJuYW0iOjEsIm5hbXAiOiJyaWdodCIsImNvbSI6MSwiY29tcCI6ImRvd24iLCJwcmljZSI6MCwiYm9yIjoxLCJjb2wiOjEsImJidG4iOjEsInByb2QiOjAsImFtcCI6ZmFsc2V9",
+      "visualCheck": "2026-12-16 Muse 目視確認済み（実ページ。公式店・純正単品・内容量×12個・在庫あり。商品ページ本文と共通バナーの遷移先に代替配送の記載なし）"
+    },
+    "dolce-gusto-neo-espresso-signature": {
+      "verdict": "ok",
+      "url": "https://item.rakuten.co.jp/dolce-gusto/0013421600/",
+      "shop": "ネスカフェ ドルチェ グスト公式店",
+      "system": "dg-n",
+      "packs": 12,
+      "checked": "2026-12-16",
+      "basis": "サイト掲載データの出典と同一の商品番号。楽天のカテゴリが「ドルチェ グスト ネオ」シリーズ。入数は12P（12杯分）・内容量表記で12個。代替配送の注記なし",
+      "affUrl": "https://hb.afl.rakuten.co.jp/ichiba/5b0185d3.b38c20d7.5b0185d4.4cd74ea3/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fdolce-gusto%2F0013421600%2F&link_type=hybrid_url&ut=eyJwYWdlIjoiaXRlbSIsInR5cGUiOiJoeWJyaWRfdXJsIiwic2l6ZSI6IjI0MHgyNDAiLCJuYW0iOjEsIm5hbXAiOiJyaWdodCIsImNvbSI6MSwiY29tcCI6ImRvd24iLCJwcmljZSI6MCwiYm9yIjoxLCJjb2wiOjEsImJidG4iOjEsInByb2QiOjAsImFtcCI6ZmFsc2V9",
+      "visualCheck": "2026-12-16 Muse 目視確認済み（実ページ。公式店・純正単品・内容量×12個・在庫あり。商品ページ本文と共通バナーの遷移先に代替配送の記載なし）"
+    },
+    "dolce-gusto-neo-americano-rich-blend": {
+      "verdict": "ok",
+      "url": "https://item.rakuten.co.jp/dolce-gusto/0013303160/",
+      "shop": "ネスカフェ ドルチェ グスト公式店",
+      "system": "dg-n",
+      "packs": 12,
+      "checked": "2026-12-16",
+      "basis": "サイト掲載データの出典と同一の商品番号。楽天のカテゴリが「ドルチェ グスト ネオ」シリーズ・紙製ポッド。入数は12P（12杯分）・内容量表記で12個。代替配送の注記なし",
+      "affUrl": "https://hb.afl.rakuten.co.jp/ichiba/5b0185d3.b38c20d7.5b0185d4.4cd74ea3/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fdolce-gusto%2F0013303160%2F&link_type=hybrid_url&ut=eyJwYWdlIjoiaXRlbSIsInR5cGUiOiJoeWJyaWRfdXJsIiwic2l6ZSI6IjI0MHgyNDAiLCJuYW0iOjEsIm5hbXAiOiJyaWdodCIsImNvbSI6MSwiY29tcCI6ImRvd24iLCJwcmljZSI6MCwiYm9yIjoxLCJjb2wiOjEsImJidG4iOjEsInByb2QiOjAsImFtcCI6ZmFsc2V9",
+      "visualCheck": "2026-12-16 Muse 目視確認済み（実ページ。公式店・純正単品・内容量×12個・在庫あり。商品ページ本文と共通バナーの遷移先に代替配送の記載なし）"
+    }
+  }
+}
