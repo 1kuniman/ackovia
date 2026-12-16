@@ -45,3 +45,12 @@ GitHub → 1kuniman/ackovia → Settings → Secrets and variables → Actions
 - `asins.json`：slug → ASIN。人が確認したものだけ入れる
 - ASIN候補：Actions → asin-candidates → Run workflow。結果は実行ページの Artifacts（保持1日）。実行ログにもエラーの種類ごとの件数を出す
 - 価格は表示しない（初版の方針）
+
+### ASINの選定ルール（2026-12-16 オーナー決定）
+- 対象：メーカー純正の単品のみ。セット品・詰め合わせ・互換品は除外
+- 個数：16個入り（スターバックスは12個入り）を優先。16個の純正単品がない場合は、30個入りの純正単品を採用してよい
+- 対応機種が曖昧なもの（オリジナル用かネオ用か確認できない等）は登録しない。確認できるまで検索リンクのまま。誤購入を防ぐため
+- 純正単品が見つからない商品は検索リンクのまま
+- 保留中（2026-12-16時点）
+  - dolce-gusto-starbucks-iced-americano：候補 B09VPG9GGB。オリジナル用と確認できたら登録
+  - dolce-gusto-neo-espresso / dolce-gusto-neo-espresso-signature / dolce-gusto-neo-americano-rich-blend：純正単品が確認できたら登録
