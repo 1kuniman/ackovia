@@ -26,6 +26,19 @@ const imgOf = (c) => (IMG && asinOf(c) && IMG.items[asinOf(c)]) || null;
 const pic = (c, cls = "pi") => { const im = imgOf(c); return im ? `<a class="${cls}" data-amz href="${amazon(c)}" rel="nofollow sponsored"><img src="${esc(im[0])}" width="${+im[1]}" height="${+im[2]}" alt="${esc(full(c))}（Amazonの商品画像）" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a>` : ""; };
 // 20時間を過ぎていたら画像を外す。headで判定し、描画後に要素ごと取り除く。
 const AMZ_HEAD = () => IMG ? `<script>(function(){var d=document.documentElement;if(Date.now()-${IMG.fetchedAt}>${IMG_MAX_AGE}){d.className+=" amz-x";document.addEventListener("DOMContentLoaded",function(){var n=document.querySelectorAll("[data-amz]");for(var i=0;i<n.length;i++)n[i].parentNode.removeChild(n[i]);n=document.querySelectorAll(".hasimg");for(i=0;i<n.length;i++)n[i].classList.remove("hasimg")})}})()</script>` : "";
+// 楽天市場フォールバック。Amazonで純正単品の直リンクがない商品だけに出す（rakuten.json、人が照合したものだけ）。
+const RAKUTEN = JSON.parse(readFileSync(new URL("./rakuten.json", import.meta.url))).items;
+for (const [slug, r] of Object.entries(RAKUTEN)) {
+  if (!CAPSULES.some((c) => c.slug == slug)) throw new Error("rakuten.json に未知のslug: " + slug);
+  if (ASINS[slug]) throw new Error("Amazonの直リンクがある商品に楽天リンクは出さない: " + slug);
+  if (r.affUrl) {
+    const u = new URL(r.affUrl);
+    if (u.origin != "https://hb.afl.rakuten.co.jp" || !u.pathname.startsWith("/ichiba/") || u.searchParams.get("pc") != r.url) throw new Error("楽天リンクの形式・遷移先が不正: " + slug);
+  }
+}
+const rakutenOf = (c) => { const r = RAKUTEN[c.slug]; return r && r.verdict == "ok" && r.affUrl ? r : null; };
+const RK_ATTR = 'rel="nofollow sponsored noopener" target="_blank" data-rk';
+const AFF_NOTE = `<p class="aff">「Amazonで見る」「Amazonで探す」「楽天市場で見る」はアフィリエイトリンクです。リンク先で購入されると、運営者が紹介料を受け取る場合があります。掲載内容は紹介料の有無で変えていません。</p>`;
 const amzLabel = (c) => asinOf(c) ? "Amazonで見る" : "Amazonで探す";
 const pack = (p) => p[1] == null ? `${p[0]}個（杯数未確認）` : p[0] == p[1] ? `${p[0]}個＝${p[1]}杯` : `${p[0]}個 → ${p[1]}杯`;
 const bySys = (s) => CAPSULES.filter((c) => c.sys == s);
@@ -58,7 +71,7 @@ details.old{margin-top:2px}details.old summary{font-size:.84rem;color:var(--acce
 .empty{padding:20px 0;color:var(--muted)}.no{border-left:4px solid var(--no);padding:8px 12px;background:var(--surface);font-size:.88rem}.no b{color:var(--no)}.no p{margin:4px 0}.no small{color:var(--muted)}
 .ok{border-left:4px solid var(--ok);padding:8px 12px;background:var(--surface);font-size:.9rem}
 .spec{width:100%;border-collapse:collapse;font-size:.92rem}.spec th,.spec td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}.spec th{width:34%;color:var(--muted);font-weight:500}
-.btns{display:flex;flex-wrap:wrap;gap:8px}.btn{display:inline-block;padding:10px 16px;border-radius:6px;font-weight:700;text-decoration:none;border:1.5px solid var(--accent)}.btn.p{background:var(--accent);color:var(--bg)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}.aff{font-size:12px;color:var(--muted);margin:8px 0 0}.btn{display:inline-block;padding:10px 16px;border-radius:6px;font-weight:700;text-decoration:none;border:1.5px solid var(--accent)}.btn.p{background:var(--accent);color:var(--bg)}
 .links{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.9rem;list-style:none;margin:8px 0 0;padding:0}
 .ft{font-size:.78rem;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}.ft ul{margin:6px 0;padding-left:18px}.ft p{margin:6px 0}`;
 
@@ -71,7 +84,7 @@ function page(path, title, desc, body, extra = "", noindex = false) {
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${cfg.origin}${path}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website"><meta property="og:url" content="${cfg.origin}${path}">
-<style>${CSS}</style>${AMZ_HEAD()}${extra}${cfg.gaId ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${cfg.gaId}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","${cfg.gaId}");document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href*="amazon.co.jp"]');if(!a)return;var i=a.href.indexOf("/dp/"),n=i>0?a.href.substr(i+4,10):"";gtag("event","affiliate_click",{link_kind:n?"product":"search",asin:n,link_type:a.hasAttribute("data-amz")?"image":"text",transport_type:"beacon"})})</script>` : ""}
+<style>${CSS}</style>${AMZ_HEAD()}${extra}${cfg.gaId ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${cfg.gaId}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","${cfg.gaId}");document.addEventListener("click",function(e){var r=e.target.closest&&e.target.closest("a[data-rk]");if(r){gtag("event","affiliate_click",{network:"rakuten",link_kind:"product",item:r.getAttribute("data-slug")||"",link_type:"text",transport_type:"beacon"});return}});document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href*="amazon.co.jp"]');if(!a)return;var i=a.href.indexOf("/dp/"),n=i>0?a.href.substr(i+4,10):"";gtag("event","affiliate_click",{network:"amazon",link_kind:n?"product":"search",asin:n,link_type:a.hasAttribute("data-amz")?"image":"text",transport_type:"beacon"})})</script>` : ""}
 </head><body><div class="wrap">
 <header class="hd"><a href="/">${esc(cfg.siteName)}</a><nav><a href="/compat/">互換早見</a><a href="/about/">このサイトについて</a></nav></header>
 ${body}
@@ -80,13 +93,13 @@ ${body}
 </div></body></html>`;
   const f = join(OUT, path, "index.html"); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, html);
 }
-const row = (c) => `<li class="row${imgOf(c) ? " hasimg" : ""}">${pic(c)}<div class="n"><a href="/c/${c.slug}/">${esc(full(c))}</a>${tags(c).map((t) => `<i class="tg">${esc(t)}</i>`).join("")}</div><div class="cnt">${c.packs.length ? c.packs.map(pack).join("<br>") : esc(c.cat || "")}</div><div class="f">${[c.g && `1個 ${esc(c.g)}g`, c.origin && `原産国 ${esc(c.origin)}`, c.al && `アレルギー表示 ${esc(c.al)}`].filter(Boolean).map((x) => `<span>${x}</span>`).join("")}<a href="${amazon(c)}" rel="nofollow sponsored">${amzLabel(c)}</a></div></li>`;
+const row = (c) => `<li class="row${imgOf(c) ? " hasimg" : ""}">${pic(c)}<div class="n"><a href="/c/${c.slug}/">${esc(full(c))}</a>${tags(c).map((t) => `<i class="tg">${esc(t)}</i>`).join("")}</div><div class="cnt">${c.packs.length ? c.packs.map(pack).join("<br>") : esc(c.cat || "")}</div><div class="f">${[c.g && `1個 ${esc(c.g)}g`, c.origin && `原産国 ${esc(c.origin)}`, c.al && `アレルギー表示 ${esc(c.al)}`].filter(Boolean).map((x) => `<span>${x}</span>`).join("")}<a href="${amazon(c)}" rel="nofollow sponsored">${amzLabel(c)}</a>${rakutenOf(c) ? `<a href="${esc(rakutenOf(c).affUrl)}" ${RK_ATTR} data-slug="${c.slug}">楽天市場で見る</a>` : ""}</div></li>`;
 const noBlock = (s) => { const x = incompatOf(s); return x.length ? `<section class="no"><b>この系統では使えないもの</b>${x.map((i) => `<p>${esc(SYSTEMS[i.other].name)}用（${bySys(i.other).length}種）：${esc(i.text)}<br><small>${i.url ? `<a href="${i.url}">根拠</a>：` : ""}${esc(i.basis)}</small></p>`).join("")}</section>` : ""; };
 
 rmSync(OUT, { recursive: true, force: true });
 
 // ── トップ（早見ツール）
-const DATA = { S: SYSTEMS, M: MACHINES.map((m) => [m.slug, m.sys, m.name, m.note, m.status, m.model]), C: CAPSULES.map((c) => [c.slug, c.sys, c.brand, c.kind, c.name, c.packs, c.g || "", c.origin || "", c.al || "", [c.decaf, c.ice, c.flav, c.milkuse].map((x) => x ? 1 : 0).join(""), c.season || "", c.cat || "", asinOf(c), imgOf(c) || 0]), I: INCOMPAT, tag: cfg.amazonTag };
+const DATA = { S: SYSTEMS, M: MACHINES.map((m) => [m.slug, m.sys, m.name, m.note, m.status, m.model]), C: CAPSULES.map((c) => [c.slug, c.sys, c.brand, c.kind, c.name, c.packs, c.g || "", c.origin || "", c.al || "", [c.decaf, c.ice, c.flav, c.milkuse].map((x) => x ? 1 : 0).join(""), c.season || "", c.cat || "", asinOf(c), imgOf(c) || 0, rakutenOf(c) ? rakutenOf(c).affUrl : ""]), I: INCOMPAT, tag: cfg.amazonTag };
 const TOOL = `<script>
 const D=${JSON.stringify(DATA)};const BR={S:"スターバックス ",B:"",N:""};
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -106,6 +119,7 @@ function render(){const m=D.M[mi],s=m[1],S=D.S[s],all=D.C.filter(c=>c[1]==s),row
   const q=encodeURIComponent(S.brand+(s=="dg-n"?" ネオ":s=="ne-v"?" ヴァーチュオ":"")+" "+BR[c[2]]+c[4]);
   const f=[c[6]&&"1個 "+esc(c[6])+"g",c[7]&&"原産国 "+esc(c[7]),c[8]&&"アレルギー表示 "+esc(c[8])].filter(Boolean).map(x=>"<span>"+x+"</span>");
   f.push(c[12]?'<a href="https://www.amazon.co.jp/dp/'+c[12]+(D.tag?"?tag="+D.tag:"")+'" rel="nofollow sponsored">Amazonで見る</a>':'<a href="https://www.amazon.co.jp/s?k='+q+(D.tag?"&tag="+D.tag:"")+'" rel="nofollow sponsored">Amazonで探す</a>');
+  if(c[14])f.push('<a href="'+esc(c[14])+'" rel="nofollow sponsored noopener" target="_blank" data-rk data-slug="'+c[0]+'">楽天市場で見る</a>');
   const im=c[13]&&!document.documentElement.classList.contains("amz-x")?c[13]:0;
   return '<li class="row'+(im?' hasimg':'')+'">'+(im?'<a class="pi" data-amz href="https://www.amazon.co.jp/dp/'+c[12]+(D.tag?"?tag="+D.tag:"")+'" rel="nofollow sponsored"><img src="'+esc(im[0])+'" width="'+im[1]+'" height="'+im[2]+'" alt="'+esc(BR[c[2]]+c[4])+'（Amazonの商品画像）" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a>':'')+'<div class="n"><a href="/c/'+c[0]+'/">'+esc(BR[c[2]]+c[4])+'</a>'+tg.map(t=>'<i class="tg">'+esc(t)+'</i>').join("")+'</div><div class="cnt">'+cnt+'</div><div class="f">'+f.join("")+'</div></li>'}).join(""):'<li class="empty">この条件に合うものはありません。絞り込みを1つ外してみてください。</li>';
  const x=D.I.filter(i=>i.a==s||i.b==s);$("no").innerHTML=x.length?'<b>この機種では使えないもの</b>'+x.map(i=>{const o=i.a==s?i.b:i.a;return '<p>'+esc(D.S[o].name)+'用（'+D.C.filter(c=>c[1]==o).length+'種）：'+esc(i.text)+'<br><small>'+esc(i.basis)+'</small></p>'}).join(""):"";$("no").hidden=!x.length;
@@ -157,7 +171,7 @@ ${milk2 ? `<section class="ok">コーヒーとミルクの2個で1杯になる�
 <section><h2>使える機種</h2><ul class="links">${now.map((m) => `<li><a href="/m/${m.slug}/">${esc(m.name)}</a></li>`).join("")}</ul>${old.length ? `<p class="lead">販売終了モデル（${old.map((m) => `<a href="/m/${m.slug}/">${esc(m.name)}</a>`).join("、")}）も同じ系統ですが、使える旨のメーカー文面は未確認です。</p>` : ""}</section>
 ${noBlock(c.sys)}
 <section><h2>公式に記載のある項目</h2><table class="spec">${rowsT.map((r) => `<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join("")}</table><p class="lead">カフェイン量・カロリーは公式ページで文字として確認できなかったため掲載していません。</p></section>
-<section class="btns"><a class="btn p" href="${amazon(c)}" rel="nofollow sponsored">${amzLabel(c)}</a><a class="btn" href="${c.src}">公式の商品ページ</a></section>
+<section class="btns"><a class="btn p" href="${amazon(c)}" rel="nofollow sponsored">${amzLabel(c)}</a>${rakutenOf(c) ? `<a class="btn" href="${esc(rakutenOf(c).affUrl)}" ${RK_ATTR} data-slug="${c.slug}">楽天市場で見る：${esc(rakutenOf(c).shop)}</a>` : `<a class="btn" href="${c.src}">公式の商品ページ</a>`}</section>${AFF_NOTE}
 ${rel.length ? `<section><h2>同じ系統・同じ分類</h2><ul class="links">${rel.map((x) => `<li><a href="/c/${x.slug}/">${esc(full(x))}</a></li>`).join("")}</ul></section>` : ""}
 <section class="ft" style="border:0;padding:0"><p>出典：<a href="${c.src}">${esc(S.src)}の商品ページ</a>。${esc(S.note)}</p></section>`,
 crumb([["トップ", "/"], [S.name, `/m/${now[0].slug}/`], [full(c), `/c/${c.slug}/`]]), !c.packs.length && !c.g);
@@ -176,7 +190,7 @@ page("/about/", `このサイトについて｜${cfg.siteName}`, `${cfg.siteName
 `<nav class="bc"><a href="/">トップ</a> › このサイトについて</nav><section><h1>このサイトについて</h1></section>
 <section><h2>掲載方針</h2><ul><li>メーカーや公式販売店のページに書かれている事実だけを載せます。確認できなかった項目は「未確認」と書くか、載せません。</li><li>味の評価、おすすめ順位、飲んだ感想は載せません。</li><li>価格は変わるため載せません。</li><li>互換カプセル（メーカー以外が作るカプセル）は、メーカーの推奨外で故障時に保証の対象外になる場合があります。</li></ul></section>
 <section><h2>出典</h2><ul>${keys.map((s) => `<li>${esc(SYSTEMS[s].name)}：<a href="${SYSTEMS[s].srcUrl}">${esc(SYSTEMS[s].src)}</a></li>`).join("")}<li>ドルチェ グストの販売終了モデル：<a href="${DGS_URL()}">ネスレ日本「ドルチェ グスト」の販売終了モデル一覧</a></li></ul><p>データ確認日：${jdate(CHECKED)}</p></section>
-<section><h2>広告について</h2><p>このサイトはAmazonアソシエイト・プログラムに参加しています。「Amazonで探す」「Amazonで見る」のリンクから購入されると、運営者が紹介料を受け取る場合があります。掲載内容や並び順は紹介料の有無で変えていません。</p></section>
+<section><h2>広告について</h2><p>このサイトはAmazonアソシエイト・プログラムと楽天アフィリエイトに参加しています。「Amazonで探す」「Amazonで見る」「楽天市場で見る」のリンクから購入されると、運営者が紹介料を受け取る場合があります。掲載内容や並び順は紹介料の有無で変えていません。</p></section>
 ${cfg.contactUrl ? `<section><h2>お問い合わせ</h2><p><a href="${cfg.contactUrl}">お問い合わせフォーム</a></p></section>` : ""}`,
 crumb([["トップ", "/"], ["このサイトについて", "/about/"]]));
 function DGS_URL() { return MACHINES.find((m) => m.slug == "genio").src; }
