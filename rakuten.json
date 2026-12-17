@@ -1,5 +1,5 @@
 {
-  "_note": "楽天市場フォールバックの照合結果。Amazonで純正単品の直リンクがない商品のみ。楽天由来の商品名・価格は保存しない。affUrl は公式リンク作成ツールで生成したものだけを入れる（空の間は表示しない）。",
+  "_note": "楽天市場フォールバックの照合結果。Amazonで純正単品の直リンクがない商品のみ。楽天由来の商品名・価格は保存しない。affUrl は公式リンク作成ツールで生成したものだけを入れる（空の間は表示しない）。 verdict:none は楽天で純正品が見つからなかった商品（2026-12-17 ネスプレッソ）。amazonNone=Amazonの検索上位に同名のネスプレッソ製品が出なかった商品（「どちらにもない」の注記に使う）。",
   "items": {
     "dolce-gusto-starbucks-iced-americano": {
       "verdict": "ok",
@@ -45,6 +45,426 @@
       "basis": "サイト掲載データの出典と同一の商品番号。楽天のカテゴリが「ドルチェ グスト ネオ」シリーズ・紙製ポッド。入数は12P（12杯分）・内容量表記で12個。代替配送の注記なし",
       "affUrl": "https://hb.afl.rakuten.co.jp/ichiba/5b0185d3.b38c20d7.5b0185d4.4cd74ea3/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fdolce-gusto%2F0013303160%2F&link_type=hybrid_url&ut=eyJwYWdlIjoiaXRlbSIsInR5cGUiOiJoeWJyaWRfdXJsIiwic2l6ZSI6IjI0MHgyNDAiLCJuYW0iOjEsIm5hbXAiOiJyaWdodCIsImNvbSI6MSwiY29tcCI6ImRvd24iLCJwcmljZSI6MCwiYm9yIjoxLCJjb2wiOjEsImJidG4iOjEsInByb2QiOjAsImFtcCI6ZmFsc2V9",
       "visualCheck": "2026-12-16 Muse 目視確認済み（実ページ。公式店・純正単品・内容量×12個・在庫あり。商品ページ本文と共通バナーの遷移先に代替配送の記載なし）"
+    },
+    "nespresso-original-arpeggio-extra": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-original-ispirazione-genova": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": false,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品あり（純正・系統・入数は未確認）"
+    },
+    "nespresso-original-ispirazione-venezia": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": false,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品あり（純正・系統・入数は未確認）"
+    },
+    "nespresso-original-rio-de-janeiro-espresso": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-original-istanbul-espresso": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-original-paris-espresso": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-original-lisbon-bica": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-original-vienna-lungo-decaf": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-original-cape-town-envivo-lungo": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-original-buenos-aires-lungo": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-original-shanghai-lungo": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-original-master-origins-ethiopia": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-original-master-origins-colombia": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": false,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品あり（純正・系統・入数は未確認）"
+    },
+    "nespresso-original-master-origins-india": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-original-master-origins-indonesia": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": false,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品あり（純正・系統・入数は未確認）"
+    },
+    "nespresso-original-master-origins-nicaragua": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": false,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品あり（純正・系統・入数は未確認）"
+    },
+    "nespresso-original-cosi": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-original-capriccio": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-original-corto-coffee-pod": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-original-scuro-coffee-pod": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-original-nocciola": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": false,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品あり（純正・系統・入数は未確認）"
+    },
+    "nespresso-original-caramello": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-original-vaniglia": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-original-cioccolatino": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-original-maple-pecan-original": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-original-pumpkin-spice-cake": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": false,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品あり（純正・系統・入数は未確認）"
+    },
+    "nespresso-original-yuzu-vanilla": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-original-coconut-vanilla": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-costa-rica": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-arondio": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-ethiopia": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-inizio": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-fortado": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-fortado-decaffeinato": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-stormio": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-odacio": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-colombia": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-half-caffeinato": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-solelio": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-mexico": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-diavolitto": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-voltesso": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": false,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品あり（純正・系統・入数は未確認）"
+    },
+    "nespresso-vertuo-altissio": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-altissio-decaffeinato": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-ii-caffe": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-double-espresso-scuro": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-double-espresso-chiaro": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-double-espresso-dolce": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-orafio": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-sweet-vanilla": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-roasted-hazelnut": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-rich-chocolate": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-golden-caramel": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-bianco-doppio": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-bianco-forte": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-carafe-pour-over-style": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-stormio-go": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-vivida": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-ginseng-delight": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-starbucks-pike-place-roast": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": false,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品あり（純正・系統・入数は未確認）"
+    },
+    "nespresso-vertuo-starbucks-caffe-verona": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": false,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品あり（純正・系統・入数は未確認）"
+    },
+    "nespresso-vertuo-starbucks-blonde-roast": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": false,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品あり（純正・系統・入数は未確認）"
+    },
+    "nespresso-vertuo-starbucks-espresso-roast": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": false,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品あり（純正・系統・入数は未確認）"
+    },
+    "nespresso-vertuo-starbucks-colombia": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": false,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品あり（純正・系統・入数は未確認）"
+    },
+    "nespresso-vertuo-starbucks-sumatra": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-bb-bold-blend": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-nola-style-blend": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-togetherness-blend": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-cinnamon-apple-crisp": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
+    },
+    "nespresso-vertuo-maple-pecan-vertuo": {
+      "verdict": "none",
+      "checked": "2026-12-17",
+      "amazonNone": true,
+      "basis": "楽天：ネスプレッソ公式 楽天市場店の全出品（59件）と、商品名での楽天市場検索（量販店）に該当する純正品なし。Amazon：Creators APIで商品名を検索し、上位10件に同名のネスプレッソ製品の出品なし"
     }
   }
 }
