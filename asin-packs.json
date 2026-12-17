@@ -1,0 +1,20 @@
+{
+  "_note": "Amazon直リンク先の商品の入数（ネスプレッソ公式の同一銘柄セット）。ボタンの文言に出す。2026-12-17 Creators APIの検索結果の商品名（型番 RO-E05K〇〇／RV-E04K〇〇）で確認。商品名そのものは保存しない",
+  "items": {
+    "nespresso-original-ispirazione-italiano": "50個入り・10個×5本",
+    "nespresso-original-ispirazione-italiano-de": "50個入り・10個×5本",
+    "nespresso-original-ispirazione-firenze": "50個入り・10個×5本",
+    "nespresso-original-ispirazione-firenze-de": "50個入り・10個×5本",
+    "nespresso-original-ispirazione-napoli": "50個入り・10個×5本",
+    "nespresso-original-ispirazione-palermo": "50個入り・10個×5本",
+    "nespresso-original-ispirazione-roma": "50個入り・10個×5本",
+    "nespresso-original-tokyo-vivalto-lungo": "50個入り・10個×5本",
+    "nespresso-original-vienna-linizio-lungo": "50個入り・10個×5本",
+    "nespresso-original-stockholm-fortissio": "50個入り・10個×5本",
+    "nespresso-original-volluto": "50個入り・10個×5本",
+    "nespresso-original-volluto-decaffeinato": "50個入り・10個×5本",
+    "nespresso-vertuo-intenso": "40個入り・10個×4本",
+    "nespresso-vertuo-melozio": "40個入り・10個×4本",
+    "nespresso-vertuo-melozio-decaffeinato": "40個入り・10個×4本"
+  }
+}
