@@ -62,18 +62,61 @@ jobs:
       - name: 配置（rsync over SSH）
         if: steps.gate.outputs.ready == 'true'
         run: |
+          # ssh・rsync のエラー出力もログに残す（Secrets の値は GitHub がログ上で *** に伏せる。鍵の中身は出さない）。
+          # 失敗したら20秒待って再試行、最大3回。各試行で「ホスト鍵の取得 → 目印の確認 → 転送」を最初からやり直す。
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
           REMOTE_DIR="public_html/ackovia.com"
-          SSH="ssh -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20"
-          # 配置先にこのサイトの目印がある時だけ、不要になった古いファイルを消す。
-          # 目印がない（初回、または配置先の指定違い）時は上書きのみで何も消さない。
-          if $SSH "$SSH_USER@$SSH_HOST" "cat $REMOTE_DIR/.ackovia-site" 2>/dev/null | grep -q '^capsule-hayami$'; then
-            DELETE="--delete"
-          else
-            DELETE=""
-            echo "目印ファイルがないため、削除なしで配置します。"
-          fi
-          rsync -avz $DELETE --exclude '.well-known/' --exclude 'cgi-bin/' -e "$SSH" dist/ "$SSH_USER@$SSH_HOST:$REMOTE_DIR/"
+          SSH="ssh -i $HOME/.ssh/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o BatchMode=yes"
+          LOG="$RUNNER_TEMP/deploy-attempt.log"
+
+          attempt() {
+            : > "$LOG"
+            # 1) ホスト鍵（known_hosts を毎回作り直す。取れなければこの試行は失敗）
+            if ! ssh-keyscan -T 15 -H "$SSH_HOST" > ~/.ssh/known_hosts 2>>"$LOG" || ! [ -s ~/.ssh/known_hosts ]; then
+              echo "段階: ホスト鍵の取得（ssh-keyscan）に失敗" >> "$LOG"; return 1
+            fi
+            echo "ホスト鍵 $(wc -l < ~/.ssh/known_hosts) 件を取得"
+            # 2) 接続と目印の確認。目印があるときだけ古いファイルを消す。
+            #    接続自体の失敗（終了コード255）と、目印なし（ファイルなし）を区別する
+            set +e
+            MARK=$($SSH "$SSH_USER@$SSH_HOST" "cat $REMOTE_DIR/.ackovia-site 2>/dev/null || true" 2>>"$LOG")
+            rc=$?
+            set -e
+            if [ $rc -ne 0 ]; then
+              echo "段階: SSH接続（目印の確認）に失敗 終了コード $rc" >> "$LOG"; return 1
+            fi
+            if printf '%s\n' "$MARK" | grep -q '^capsule-hayami$'; then
+              DELETE="--delete"
+            else
+              DELETE=""
+              echo "目印ファイルがないため、削除なしで配置します。"
+            fi
+            # 3) 転送
+            set +e
+            rsync -az --stats $DELETE --exclude '.well-known/' --exclude 'cgi-bin/' -e "$SSH" dist/ "$SSH_USER@$SSH_HOST:$REMOTE_DIR/" 2>&1 | tee -a "$LOG"
+            rc=${PIPESTATUS[0]}
+            set -e
+            if [ $rc -ne 0 ]; then
+              echo "段階: rsync 転送に失敗 終了コード $rc" >> "$LOG"; return 1
+            fi
+            return 0
+          }
+
+          for n in 1 2 3; do
+            echo "::group::配置 試行 $n/3"
+            if attempt; then
+              echo "::endgroup::"
+              echo "配置完了（試行 $n 回目で成功）"
+              echo "### 配置：成功（試行 $n 回目）" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "::endgroup::"
+            echo "::warning::配置 試行 $n/3 が失敗しました。直近のエラー:"
+            tail -n 15 "$LOG"
+            if [ $n -lt 3 ]; then sleep 20; fi
+          done
+          echo "::error::配置に3回とも失敗しました。最後の試行のエラーは上の「直近のエラー」を参照"
+          { echo "### 配置：3回とも失敗"; echo '```'; tail -n 15 "$LOG"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
