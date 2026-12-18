@@ -70,14 +70,40 @@ jobs:
           REMOTE_DIR="public_html/ackovia.com"
           SSH="ssh -i $HOME/.ssh/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o BatchMode=yes"
           LOG="$RUNNER_TEMP/deploy-attempt.log"
+          # ik10006.mixhost.jp のホスト鍵の指紋（2026-12-18、cPanelのTerminal内で取得した値と外部から取得した値の一致を確認済み）
+          PINNED='ssh-ed25519 SHA256:23aetm/AIy4CVFpiPi6oLQGuk/IyTgvkOiEPU+9Q/ec
+          ecdsa SHA256:iUFpCpVxtyKlp6rn0zq0yFcxCFFqL9s624EHcRo1gGQ
+          ssh-rsa SHA256:lmmlq90xDuUHJlEUE1rPYlUNYszG0pSQbtME+NTe0AI'
 
           attempt() {
             : > "$LOG"
-            # 1) ホスト鍵（known_hosts を毎回作り直す。取れなければこの試行は失敗）
-            if ! ssh-keyscan -T 15 -H "$SSH_HOST" > ~/.ssh/known_hosts 2>>"$LOG" || ! [ -s ~/.ssh/known_hosts ]; then
+            # 1) ホスト鍵：ssh-keyscan で受け取った鍵を、固定の指紋（PINNED）と照合する。
+            #    一致した鍵だけを known_hosts に入れる。受け取った鍵に1つでも不一致があれば接続しない（再試行もしない）。
+            #    SSH_HOST がホスト名でもIPでも、受け取った鍵そのものの指紋で照合するので表記の違いで素通りしない。
+            : > ~/.ssh/known_hosts
+            RAW="$RUNNER_TEMP/keyscan.txt"
+            if ! ssh-keyscan -T 15 -t ed25519,ecdsa,rsa "$SSH_HOST" > "$RAW" 2>>"$LOG" || ! grep -qv '^#' "$RAW"; then
               echo "段階: ホスト鍵の取得（ssh-keyscan）に失敗" >> "$LOG"; return 1
             fi
-            echo "ホスト鍵 $(wc -l < ~/.ssh/known_hosts) 件を取得"
+            ok=0
+            while read -r host type key; do
+              case "$host" in ''|'#'*) continue ;; esac
+              fp=$(printf '%s %s\n' "$type" "$key" | ssh-keygen -lf - | awk '{print $2}')
+              case "$type" in ecdsa-sha2-*) kt=ecdsa ;; *) kt="$type" ;; esac
+              want=$(printf '%s\n' "$PINNED" | awk -v t="$kt" '$1==t{print $2}')
+              if [ -n "$want" ] && [ "$fp" = "$want" ]; then
+                printf '%s %s %s\n' "$host" "$type" "$key" >> ~/.ssh/known_hosts
+                echo "ホスト鍵の照合 一致: $type $fp"
+                ok=$((ok+1))
+              else
+                echo "段階: ホスト鍵の照合で不一致 $type 受信 $fp 期待 ${want:-（この鍵種の固定値なし）}" >> "$LOG"
+                return 2
+              fi
+            done < "$RAW"
+            if [ "$ok" -eq 0 ]; then
+              echo "段階: 照合できるホスト鍵がない" >> "$LOG"; return 2
+            fi
+            echo "ホスト鍵の照合 成功（$ok 件）"
             # 2) 接続と目印の確認。目印があるときだけ古いファイルを消す。
             #    接続自体の失敗（終了コード255）と、目印なし（ファイルなし）を区別する
             set +e
@@ -106,13 +132,20 @@ jobs:
 
           for n in 1 2 3; do
             echo "::group::配置 試行 $n/3"
-            if attempt; then
+            rc=0; attempt || rc=$?
+            if [ $rc -eq 0 ]; then
               echo "::endgroup::"
               echo "配置完了（試行 $n 回目で成功）"
               echo "### 配置：成功（試行 $n 回目）" >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
             echo "::endgroup::"
+            if [ $rc -eq 2 ]; then
+              echo "::error::ホスト鍵の照合に失敗したため接続していません（再試行しません）"
+              cat "$LOG"
+              { echo "### 配置：ホスト鍵の照合に失敗（接続なし）"; echo '```'; cat "$LOG"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
             echo "::warning::配置 試行 $n/3 が失敗しました。直近のエラー:"
             tail -n 15 "$LOG"
             if [ $n -lt 3 ]; then sleep 20; fi
