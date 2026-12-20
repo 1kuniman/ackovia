@@ -23,7 +23,7 @@ const IMG_MAX_AGE = 20 * 3600 * 1000;
 let IMG = null;
 try { const j = JSON.parse(readFileSync(new URL("./.cache/amazon.json", import.meta.url))); if (j && j.fetchedAt && Date.now() - j.fetchedAt < IMG_MAX_AGE && Object.keys(j.items || {}).length) IMG = j; } catch (e) {}
 const imgOf = (c) => (IMG && asinOf(c) && IMG.items[asinOf(c)]) || null;
-const pic = (c, cls = "pi") => { const im = imgOf(c); return im ? `<a class="${cls}" data-amz href="${amazon(c)}" rel="nofollow sponsored"><img src="${esc(im[0])}" width="${+im[1]}" height="${+im[2]}" style="aspect-ratio:${+im[1]}/${+im[2]}" alt="${esc(full(c))}（Amazonの商品画像）" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a>` : ""; };
+const pic = (c, cls = "pi", pos = "") => { const im = imgOf(c); return im ? `<a class="${cls}"${pos ? ` data-pos="${pos}" data-cs="${c.slug}"` : ""} data-amz href="${amazon(c)}" rel="nofollow sponsored"><img src="${esc(im[0])}" width="${+im[1]}" height="${+im[2]}" style="aspect-ratio:${+im[1]}/${+im[2]}" alt="${esc(full(c))}（Amazonの商品画像）" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a>` : ""; };
 // 20時間を過ぎていたら画像を外す。headで判定し、描画後に要素ごと取り除く。
 const AMZ_HEAD = () => IMG ? `<script>(function(){var d=document.documentElement;if(Date.now()-${IMG.fetchedAt}>${IMG_MAX_AGE}){d.className+=" amz-x";document.addEventListener("DOMContentLoaded",function(){var n=document.querySelectorAll("[data-amz]");for(var i=0;i<n.length;i++)n[i].parentNode.removeChild(n[i]);n=document.querySelectorAll(".hasimg");for(i=0;i<n.length;i++)n[i].classList.remove("hasimg")})}})()</script>` : "";
 // 楽天市場フォールバック。Amazonで純正単品の直リンクがない商品だけに出す（rakuten.json、人が照合したものだけ）。
@@ -38,6 +38,13 @@ for (const [slug, r] of Object.entries(RAKUTEN)) {
 }
 const rakutenOf = (c) => { const r = RAKUTEN[c.slug]; return r && r.verdict == "ok" && r.affUrl ? r : null; };
 const RK_ATTR = 'rel="nofollow sponsored noopener" target="_blank" data-rk';
+// もしもアフィリエイト：豆を挽いて淹れる場合の専門EC（2026-12-21、ドルチェ グストの index 詳細頁だけで試行）。カプセルの代わりではなく追加の導線
+const MS_ATTR = 'rel="nofollow sponsored noopener" target="_blank"';
+const BEAN_SHOPS = [
+  ["gokukaori", "極･馨", "//af.moshimo.com/af/c/click?a_id=6008107&p_id=2766&pc_id=10535&pl_id=28258"],
+  ["soldier", "コーヒーソルジャ", "//af.moshimo.com/af/c/click?a_id=6008107&p_id=1956&pc_id=8565&pl_id=21269"],
+];
+const beanBlock = (c) => `<div class="bean" data-pos="bean_shop" data-cs="${c.slug}"><p class="bean-h">豆を挽いて淹れる場合</p><p>カプセルではなく、コーヒー豆を挽いて淹れる場合の専門店です。豆はカプセル専用のマシン（${esc(SYSTEMS[c.sys].name)}など）では使えません。</p><p class="bean-l">${BEAN_SHOPS.map((b) => `<a href="${esc(b[2])}" ${MS_ATTR} data-ms="${b[0]}">${esc(b[1])}</a>`).join("")}</p><p class="aff">上の「${BEAN_SHOPS.map((b) => b[1]).join("」「")}」はもしもアフィリエイトを経由したアフィリエイトリンクです。リンク先で購入されると、運営者が紹介料を受け取る場合があります。</p></div>`;
 const AFF_NOTE = `<p class="aff">「Amazonで見る」「Amazonで探す」「楽天市場で見る」はアフィリエイトリンクです。リンク先で購入されると、運営者が紹介料を受け取る場合があります。掲載内容は紹介料の有無で変えていません。</p>`;
 // Amazon直リンク先がセット（同一銘柄の複数本）のとき、入数をボタンに出す（asin-packs.json）
 const APACK = JSON.parse(readFileSync(new URL("./asin-packs.json", import.meta.url))).items;
@@ -96,7 +103,7 @@ details.old{margin-top:2px}details.old summary{font-size:.84rem;color:var(--acce
 .empty{padding:20px 0;color:var(--muted)}.no{border-left:4px solid var(--no);padding:8px 12px;background:var(--surface);font-size:.88rem}.no b{color:var(--no)}.no p{margin:4px 0}.no small{color:var(--muted)}
 .ok{border-left:4px solid var(--ok);padding:8px 12px;background:var(--surface);font-size:.9rem}
 .spec{width:100%;border-collapse:collapse;font-size:.92rem}.spec th,.spec td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}.spec th{width:34%;color:var(--muted);font-weight:500}
-.btns{display:flex;flex-wrap:wrap;gap:8px}.aff{font-size:12px;color:var(--muted);margin:8px 0 0}.btn{display:inline-block;padding:10px 16px;border-radius:6px;font-weight:700;text-decoration:none;border:1.5px solid var(--accent)}.btn.p{background:var(--accent);color:var(--bg)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}.aff{font-size:12px;color:var(--muted);margin:8px 0 0}.bean{margin-top:14px;padding:10px 12px;border:1px solid var(--line,#ddd);border-radius:6px;font-size:.9rem}.bean-h{font-weight:700;margin:0 0 4px}.bean p{margin:4px 0 0;overflow-wrap:anywhere}.bean-l{display:flex;flex-wrap:wrap;gap:6px 16px}.bean-l a{display:inline-flex;align-items:center;min-height:44px;max-width:100%}.btn{display:inline-block;padding:10px 16px;border-radius:6px;font-weight:700;text-decoration:none;border:1.5px solid var(--accent)}.btn.p{background:var(--accent);color:var(--bg)}
 .links{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.9rem;list-style:none;margin:8px 0 0;padding:0}
 .row .n{min-width:0;overflow-wrap:anywhere}.row .f a{display:inline-flex;align-items:center;min-height:44px;white-space:nowrap}.btn{min-height:44px;max-width:100%;display:inline-flex;align-items:center}.pi img,.pl img{object-fit:contain}.tbl{overflow-x:auto;max-width:100%}
 .alt{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px}.alt h2{font-size:.95rem}.alt .links a{display:inline-flex;align-items:center;min-height:44px}
@@ -111,7 +118,7 @@ function page(path, title, desc, body, extra = "", noindex = false, pt = "other"
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${cfg.origin}${path}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website"><meta property="og:url" content="${cfg.origin}${path}">
-<style>${CSS}</style>${AMZ_HEAD()}${extra}${cfg.gaId ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${cfg.gaId}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","${cfg.gaId}");function ctx(a){var p=a.closest("[data-pos]"),r=a.closest("[data-cs]");return {page_type:document.body.getAttribute("data-pt")||"",position:p?p.getAttribute("data-pos"):"",capsule_slug:r?r.getAttribute("data-cs"):""}}function ext(o,a){var c=ctx(a);for(var k in c)o[k]=c[k];return o}document.addEventListener("click",function(e){var r=e.target.closest&&e.target.closest("a[data-rk]");if(r){gtag("event","affiliate_click",ext({network:"rakuten",link_kind:"product",item:r.getAttribute("data-slug")||"",link_type:"text",transport_type:"beacon"},r));return}});document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href*="amazon.co.jp"]');if(!a)return;var i=a.href.indexOf("/dp/"),n=i>0?a.href.substr(i+4,10):"";gtag("event","affiliate_click",ext({network:"amazon",link_kind:n?"product":"search",asin:n,link_type:a.hasAttribute("data-amz")?"image":"text",transport_type:"beacon"},a))});document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[data-alt]");if(!a)return;gtag("event","alt_capsule_click",ext({to_slug:a.getAttribute("data-alt"),transport_type:"beacon"},a))})</script>` : ""}
+<style>${CSS}</style>${AMZ_HEAD()}${extra}${cfg.gaId ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${cfg.gaId}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","${cfg.gaId}");function ctx(a){var p=a.closest("[data-pos]"),r=a.closest("[data-cs]");return {page_type:document.body.getAttribute("data-pt")||"",position:p?p.getAttribute("data-pos"):"",capsule_slug:r?r.getAttribute("data-cs"):""}}function ext(o,a){var c=ctx(a);for(var k in c)o[k]=c[k];return o}document.addEventListener("click",function(e){var r=e.target.closest&&e.target.closest("a[data-rk]");if(r){gtag("event","affiliate_click",ext({network:"rakuten",link_kind:"product",item:r.getAttribute("data-slug")||"",link_type:"text",transport_type:"beacon"},r));return}});document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href*="amazon.co.jp"]');if(!a)return;var i=a.href.indexOf("/dp/"),n=i>0?a.href.substr(i+4,10):"";gtag("event","affiliate_click",ext({network:"amazon",link_kind:n?"product":"search",asin:n,link_type:a.hasAttribute("data-amz")?"image":"text",transport_type:"beacon"},a))});document.addEventListener("click",function(e){var m=e.target.closest&&e.target.closest("a[data-ms]");if(!m)return;gtag("event","affiliate_click",ext({network:"moshimo",link_kind:"shop",item:m.getAttribute("data-ms"),link_type:"text",transport_type:"beacon"},m))});document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[data-alt]");if(!a)return;gtag("event","alt_capsule_click",ext({to_slug:a.getAttribute("data-alt"),transport_type:"beacon"},a))})</script>` : ""}
 </head><body data-pt="${pt}"><div class="wrap">
 <header class="hd"><a href="/">${esc(cfg.siteName)}</a><nav><a href="/compat/">互換早見</a><a href="/about/">このサイトについて</a></nav></header>
 ${body}
@@ -208,7 +215,7 @@ for (const c of CAPSULES) {
     page(`/c/${c.slug}/`, `${long(c)}｜${c.packs.length ? "使える機種・個数と杯数" : "使える機種と分類"}`, `${long(c)}が使える機種${now.length}機種と、使えない機種を掲載。${c.packs.length ? "個数と杯数は" + c.packs.map(pack).join("、") + "。" : ""}${c.origin ? "原産国" + c.origin + "。" : ""}確認日${jdate(CHECKED)}。`,
 `${bc}
 <section><h1>${esc(long(c))}</h1><p class="lead">${esc(S.name)}用の${S.unit}${c.season ? `・${esc(c.season)}` : ""}</p></section>
-${pic(c, "pl")}
+${pic(c, "pl", "detail_image")}
 ${milk2 ? `<section class="ok">コーヒーとミルクの2個で1杯になる種類です。箱の「個数」の半分が杯数です。</section>` : ""}
 <section><h2>使える機種</h2>${machinesHtml}</section>
 ${noBlock(c.sys)}
@@ -235,12 +242,12 @@ crumb(crumbs), true, "capsule");
   page(`/c/${c.slug}/`, `${name}｜対応機種と買い方`, `${name}の対応機種（現行${now.length}機種）、抽出量・個数と杯数、純正品の買い方を掲載。${c.packs.length ? "個数と杯数は" + c.packs.map(pack).join("、") + "。" : ""}確認日${jdate(CHECKED)}。`,
 `${bc}
 <section><h1>${esc(name)}</h1><p class="lead">${esc(S.name)}用の${S.unit}${c.season ? `・${esc(c.season)}` : ""}</p></section>
-${pic(c, "pl")}
+${pic(c, "pl", "detail_image")}
 ${milk2 ? `<section class="ok">コーヒーとミルクの2個で1杯になる種類です。箱の「個数」の半分が杯数です。</section>` : ""}
 <section><h2>対応機種</h2>${machinesHtml}</section>
 ${noBlock(c.sys)}
 <section><h2>抽出量・強さ</h2><ul>${amount.map((x) => `<li>${esc(x)}</li>`).join("")}</ul><p class="lead">強さ（濃さ）の表記は公式ページから取得していないため掲載していません。</p></section>
-<section><h2>買い方（純正品の出品状況）</h2><p>${buyText}</p>${btns}</section>
+<section><h2>買い方（純正品の出品状況）</h2><p>${buyText}</p>${btns}${c.sys.startsWith("dg") ? beanBlock(c) : ""}</section>
 <section><h2>公式に記載のある項目</h2>${specHtml}</section>
 <section><h2>よくある質問</h2>${faq.map((q) => `<h3 style="font-size:.95rem;margin-top:12px">${esc(q[0])}</h3><p>${esc(q[1])}</p>`).join("")}</section>
 ${relHtml}
@@ -276,7 +283,7 @@ page("/about/", `このサイトについて｜${cfg.siteName}`, `${cfg.siteName
 `<nav class="bc"><a href="/">トップ</a> › このサイトについて</nav><section><h1>このサイトについて</h1></section>
 <section><h2>掲載方針</h2><ul><li>メーカーや公式販売店のページに書かれている事実だけを載せます。確認できなかった項目は「未確認」と書くか、載せません。</li><li>味の評価、おすすめ順位、飲んだ感想は載せません。</li><li>価格は変わるため載せません。</li><li>互換カプセル（メーカー以外が作るカプセル）は、メーカーの推奨外で故障時に保証の対象外になる場合があります。</li></ul></section>
 <section><h2>出典</h2><ul>${keys.map((s) => `<li>${esc(SYSTEMS[s].name)}：<a href="${SYSTEMS[s].srcUrl}">${esc(SYSTEMS[s].src)}</a></li>`).join("")}<li>ドルチェ グストの販売終了モデル：<a href="${DGS_URL()}">ネスレ日本「ドルチェ グスト」の販売終了モデル一覧</a></li></ul><p>データ確認日：${jdate(CHECKED)}</p></section>
-<section><h2>広告について</h2><p>このサイトはAmazonアソシエイト・プログラムと楽天アフィリエイトに参加しています。「Amazonで探す」「Amazonで見る」「楽天市場で見る」のリンクから購入されると、運営者が紹介料を受け取る場合があります。掲載内容や並び順は紹介料の有無で変えていません。</p></section>
+<section><h2>広告について</h2><p>このサイトはAmazonアソシエイト・プログラムと楽天アフィリエイトに参加しています。「Amazonで探す」「Amazonで見る」「楽天市場で見る」のリンクから購入されると、運営者が紹介料を受け取る場合があります。ドルチェ グストのカプセルの頁にある「豆を挽いて淹れる場合」の専門店へのリンク（${BEAN_SHOPS.map((b) => esc(b[1])).join("・")}）は、もしもアフィリエイトを経由したアフィリエイトリンクです。掲載内容や並び順は紹介料の有無で変えていません。</p></section>
 ${cfg.contactUrl ? `<section><h2>お問い合わせ</h2><p><a href="${cfg.contactUrl}">お問い合わせフォーム</a></p></section>` : ""}`,
 crumb([["トップ", "/"], ["このサイトについて", "/about/"]]));
 function DGS_URL() { return MACHINES.find((m) => m.slug == "genio").src; }
