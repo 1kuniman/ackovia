@@ -48,7 +48,7 @@
     if (mi >= 0 && !open) {
       const m = D.M[mi], S = D.S[m[1]];
       el.className = "card mbox sel";
-      el.innerHTML = '<div class="msel" data-pos="machine-card">' + (m[8] || "") + '<div class="msel-t"><span class="msel-l">' + (src == "saved" ? "前回選んだ機種" : src == "hash" ? "リンクで指定された機種" : "選んだ機種") + "</span><strong>" + (m[6] ? '<a href="' + m[6] + '" rel="nofollow sponsored" data-mc>' + esc(m[2]) + "</a>" : esc(m[2])) + "</strong>" + (m[6] ? '<span class="msel-a">Amazonの商品ページ' + (m[7] == "set" ? "（カプセルとのセット商品）" : "") + "</span>" : "") + '<span class="msel-s"><span class="shape ' + S.shape + '" aria-hidden="true"></span>' + esc(S.name) + (m[4] == "end" ? "・販売終了モデル" : "") + '</span></div><button type="button" id="mchg" class="lk">変更</button></div>';
+      el.innerHTML = '<div class="msel" data-pos="machine-card">' + (m[8] || "") + '<div class="msel-t"><span class="msel-l">' + (src == "saved" ? "前回選んだ機種" : src == "hash" ? "リンクで指定された機種" : "選んだ機種") + "</span><strong>" + (m[6] ? '<a href="' + m[6] + '" rel="nofollow sponsored" data-mc="' + m[0] + '">' + esc(m[2]) + "</a>" : esc(m[2])) + "</strong>" + (m[6] ? '<span class="msel-a">Amazonの商品ページ' + (m[7] == "set" ? "（カプセルとのセット商品）" : "") + "</span>" : "") + '<span class="msel-s"><span class="shape ' + S.shape + '" aria-hidden="true"></span>' + esc(S.name) + (m[4] == "end" ? "・販売終了モデル" : "") + '</span></div><button type="button" id="mchg" class="lk">変更</button></div>';
       if (window.amzSync) window.amzSync(); // 機種の画像（768px以上・20時間以内の時だけ）
       return;
     }

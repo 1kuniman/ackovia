@@ -13,9 +13,10 @@
   - `amz.js`：Amazonの商品画像の出し分け。画像は `<template>` に入れて出力し、**画面幅768px以上・取得から20時間以内**の時だけ表示する（767px以下は画像を読み込まない）
 - 機種（マシン）の画像とAmazonへのリンク（トップの機種カード・機種ページ）
   - ASINは **ビルドのたびに** `scripts/fetch-images.mjs` が Creators API の SearchItems で検索し、`scripts/machine-match.mjs` の条件（商品名に機種名・旧名称・共有していない型番が含まれる、別の機種名を含まない、付属品・互換品でない、ブランドがネスレ系）に合うものだけを採用する。商品名は保存しない
+  - 対象は販売中（status="now"）の機種だけ。**生産終了機（status="end"、10機種）は検索せず、画像も購入リンクも出さない**（一時ファイルに入っていてもビルドで除く。`scripts/check-machine-links.mjs` がビルド後に点検し、違反があればデプロイを止める）
   - マシン単体を優先し、なければカプセルとのセット商品（画面に「カプセルとのセット商品」と出す）。採用なしの機種は画像・リンクなし
   - 採用結果の確認：Actions の asin-candidates を mode=machines で手動実行（商品名なし）。判定のテストは `node scripts/machine-match.test.mjs`
-  - 計測：既存の affiliate_click に `item=machine`、position は `machine-card`（トップ）/ `machine-page`（機種ページ）
+  - 計測：既存の affiliate_click に `item=<機種slug>`（リンクの `data-mc` の値）、position は `machine-card`（トップ）/ `machine-page`（機種ページ）
 - 広告の表記：各ページ上部の一文と、フッターの「広告について」（#ads）にまとめている。購入リンクの横には「広告」ラベルを付けない（「公式」ラベルは残す）
 
 ## 変えてはいけないもの（計測・広告）

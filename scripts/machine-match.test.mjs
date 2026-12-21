@@ -1,6 +1,6 @@
 // machine-match.mjs の判定テスト（node scripts/machine-match.test.mjs）。
 // 商品名は実在の出品を写したものではなく、判定の境界を確かめるために作った文字列。
-import { judge, pick, queryOf } from "./machine-match.mjs";
+import { judge, pick, queryOf, searchTargets, usableMachines } from "./machine-match.mjs";
 import { MACHINES } from "../data.mjs";
 const M = (s) => MACHINES.find((m) => m.slug == s);
 const N = "ネスレ";
@@ -41,5 +41,12 @@ if (p.hit.asin != "B0OLDAAAAA") { ng++; console.log("NG セット商品より、
 const q = pick(M("vertuo-pop"), [{ asin: "B0AAAAAAAA", title: "ヴァーチュオ ポップ カプセル付き セット", brand: "Nespresso" }]);
 if (!q.hit || q.hit.verdict != "set") { ng++; console.log("NG マシン単体がない時はセット商品"); }
 if (queryOf(M("genio-s-touch")) != "ネスカフェ ドルチェ グスト ジェニオ エス タッチ" || queryOf(M("vertuo-up")) != "ネスプレッソ ヴァーチュオ アップ") { ng++; console.log("NG 検索語"); }
-console.log(ng ? `NG ${ng} 件` : `全 ${cases.length + 3} 件 OK`);
+// 生産終了機（status="end"）には購入リンクを付けない：検索の対象から外し、一時ファイルに入っていても使わない
+const END = MACHINES.filter((m) => m.status == "end").map((m) => m.slug);
+if (END.length != 10 || searchTargets().some((m) => END.includes(m.slug)) || searchTargets().length != MACHINES.length - END.length) { ng++; console.log("NG 生産終了機が検索の対象に入っている"); }
+const all = Object.fromEntries(MACHINES.map((m) => [m.slug, ["B0TEST0000", "machine"]]));
+const use = usableMachines(all);
+if (END.some((s) => use[s]) || Object.keys(use).length != MACHINES.length - END.length) { ng++; console.log("NG 生産終了機のASINがページで使われる: " + END.filter((s) => use[s]).join(",")); }
+if (usableMachines({ "genio-s-basic": ["bad", "machine"], "unknown-slug": ["B0TEST0000", "machine"], "inissia": ["B0TEST0000", "other"] })["genio-s-basic"] || Object.keys(usableMachines({ "unknown-slug": ["B0TEST0000", "machine"] })).length) { ng++; console.log("NG 形式不正・未知のslugを除いていない"); }
+console.log(ng ? `NG ${ng} 件` : `全 ${cases.length + 6} 件 OK`);
 process.exit(ng ? 1 : 0);

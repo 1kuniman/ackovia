@@ -2,12 +2,14 @@
 // 戻り値：{ machines: { slug: [asin, "machine"|"set"] }, report: [...] }。report に商品名は入れない（titles=true の時だけ入れる。ログ確認用）。
 import { MACHINES } from "../data.mjs";
 import { searchItems } from "./creators-api.mjs";
-import { queryOf, pick } from "./machine-match.mjs";
+import { queryOf, pick, linkable } from "./machine-match.mjs";
 
 export async function findMachineAsins(partnerTag, { titles = false } = {}) {
   const machines = {}, report = [];
   for (const m of MACHINES) {
-    const q = queryOf(m), row = { slug: m.slug, name: m.name, model: m.model || "", query: q, adopted: "", kind: "", candidates: [], error: "" };
+    const q = queryOf(m), row = { slug: m.slug, name: m.name, model: m.model || "", query: q, adopted: "", kind: "", candidates: [], error: "", skipped: "" };
+    // 生産終了機は対象外（検索しない）
+    if (!linkable(m)) { row.skipped = "生産終了のため対象外"; report.push(row); continue; }
     try {
       const items = await searchItems(q, partnerTag, ["itemInfo.title", "itemInfo.byLineInfo"], 10);
       const flat = items.map((it) => ({ asin: it.asin, title: it.itemInfo?.title?.displayValue || "", brand: it.itemInfo?.byLineInfo?.brand?.displayValue || it.itemInfo?.byLineInfo?.manufacturer?.displayValue || "" }));

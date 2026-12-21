@@ -57,6 +57,7 @@ jobs:
         if: steps.gate.outputs.ready == 'true'
         run: |
           node build.mjs
+          node scripts/check-machine-links.mjs
           test -f dist/index.html && test -f dist/.htaccess && test -f dist/.ackovia-site
           test "$(find dist -name index.html | wc -l)" -ge 100
       - name: 配置（rsync over SSH）

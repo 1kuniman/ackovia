@@ -9,6 +9,20 @@
 // ・商品名に別の機種の名前（旧名称を含む）があれば採用しない（例：ジェニオ に ジェニオ エス、ピッコロ に ピッコロ プレミアム）
 import { SYSTEMS, MACHINES } from "../data.mjs";
 
+// 購入リンク（Amazonの商品ページ）を付ける機種は販売中（status="now"）だけ。
+// 生産終了機（status="end"）は検索もせず、画像・リンクとも出さない（2026-12-22 の検証条件）
+export const linkable = (m) => !!m && m.status == "now";
+export const searchTargets = () => MACHINES.filter(linkable);
+// 一時ファイル（.cache/amazon.json）の machines を、ページに使える形にする。生産終了機・未知のslug・形式が不正なものは除く
+export function usableMachines(map) {
+  const out = {};
+  for (const [slug, v] of Object.entries(map || {})) {
+    const m = MACHINES.find((x) => x.slug == slug);
+    if (linkable(m) && Array.isArray(v) && /^[A-Z0-9]{10}$/.test(v[0] || "") && (v[1] == "machine" || v[1] == "set")) out[slug] = { asin: v[0], kind: v[1] };
+  }
+  return out;
+}
+
 // 検索語：ドルチェ グストは「ネスカフェ ドルチェ グスト <機種名>」、ネスプレッソは「ネスプレッソ <機種名>」
 export const queryOf = (m) => `${SYSTEMS[m.sys].brand} ${m.name}`;
 
