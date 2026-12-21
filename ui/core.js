@@ -59,7 +59,7 @@ var UI = (function () {
       + (c[16] ? '<small class="nn">' + esc(c[16]) + "</small>" : "") + "</div>"
       + cup
       + (meta.length ? '<p class="meta">' + meta.map(function (x) { return "<span>" + x + "</span>"; }).join("") + "</p>" : "")
-      + '<div class="f"><button type="button" class="cmpb" data-cmp="' + c[0] + '" aria-pressed="false" hidden>比較に追加</button><span class="sl"><span class="ad">広告</span>' + (rk ? rk + amz : amz) + "</span></div></li>";
+      + '<div class="f"><button type="button" class="cmpb" data-cmp="' + c[0] + '" aria-pressed="false" hidden>比較に追加</button><span class="sl">' + (rk ? rk + amz : amz) + "</span></div></li>";
   };
   // 使えない系統の注意。短い結論と確認状況は常に出し、長い理由と出典は開閉の中に入れる
   var noHtml = function (s, X, title) {

@@ -21,7 +21,8 @@ const ASINS = JSON.parse(readFileSync(new URL("./asins.json", import.meta.url)))
 for (const [slug, a] of Object.entries(ASINS)) { if (!/^[A-Z0-9]{10}$/.test(a)) throw new Error("ASINの形式が不正: " + slug); if (!CAPSULES.some((c) => c.slug == slug)) throw new Error("asins.json に未知のslug: " + slug); }
 const asinOf = (c) => ASINS[c.slug] || "";
 const TAGQ = cfg.amazonTag ? "tag=" + cfg.amazonTag : "";
-const amazon = (c) => asinOf(c) ? `https://www.amazon.co.jp/dp/${asinOf(c)}${TAGQ ? "?" + TAGQ : ""}` : `https://www.amazon.co.jp/s?k=${encodeURIComponent(long(c))}${TAGQ ? "&" + TAGQ : ""}`;
+const amzDp = (asin) => `https://www.amazon.co.jp/dp/${asin}${TAGQ ? "?" + TAGQ : ""}`; // 商品ページへの直リンク（カプセル・機種で共通）
+const amazon = (c) => asinOf(c) ? amzDp(asinOf(c)) : `https://www.amazon.co.jp/s?k=${encodeURIComponent(long(c))}${TAGQ ? "&" + TAGQ : ""}`;
 // 商品画像（Creators API）。scripts/fetch-images.mjs が書いた一時ファイルがある時だけ使う。
 // 規約上、画像URLの保持は24時間まで。取得から20時間を過ぎたものは使わず、表示側でも20時間で外す。
 const IMG_MAX_AGE = 20 * 3600 * 1000;
@@ -31,6 +32,14 @@ const imgOf = (c) => (IMG && asinOf(c) && IMG.items[asinOf(c)]) || null;
 const pic = (c, cls = "pi", pos = "") => { const im = imgOf(c); return im ? `<a class="${cls}"${pos ? ` data-pos="${pos}" data-cs="${c.slug}"` : ""} data-amz href="${amazon(c)}" rel="nofollow sponsored"><img src="${esc(im[0])}" width="${+im[1]}" height="${+im[2]}" style="aspect-ratio:${+im[1]}/${+im[2]}" alt="${esc(full(c))}（Amazonの商品画像）" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a>` : ""; };
 // 画像は template に入れて出力し（通信しない）、画面幅768px以上・取得から20時間以内の時だけ ui/amz.js が取り出す。
 const picT = (c, cls, pos) => { const h = pic(c, cls, pos); return h ? `<template class="amz-t">${h}</template>` : ""; };
+// 機種（マシン）のASIN。scripts/fetch-images.mjs がビルドのたびに SearchItems で検索し、機種名（型番含む）が商品名に一致したものだけを書く。
+// 一時ファイルの値なので、形式が不正なものは使わない（画像と同じく、取得から20時間以内のファイルだけ）。kind="set" はカプセルとのセット商品
+const MACH = {};
+if (IMG && IMG.machines) for (const [slug, v] of Object.entries(IMG.machines)) if (MACHINES.some((m) => m.slug == slug) && Array.isArray(v) && /^[A-Z0-9]{10}$/.test(v[0]) && (v[1] == "machine" || v[1] == "set")) MACH[slug] = { asin: v[0], kind: v[1] };
+const machUrl = (m) => MACH[m.slug] ? amzDp(MACH[m.slug].asin) : "";
+const machNote = (m) => MACH[m.slug] ? `Amazonの商品ページ${MACH[m.slug].kind == "set" ? "（カプセルとのセット商品）" : ""}` : "";
+// 機種の画像（template。768px以上で ui/amz.js が取り出す）。計測は data-mc（item=machine）と祖先の data-pos（machine-card / machine-page）
+const machPicT = (m) => { const a = MACH[m.slug], im = a && IMG.items[a.asin]; return im ? `<template class="amz-t"><a class="mpi" data-amz data-mc href="${amzDp(a.asin)}" rel="nofollow sponsored"><img src="${esc(im[0])}" width="${+im[1]}" height="${+im[2]}" style="aspect-ratio:${+im[1]}/${+im[2]}" alt="${esc(m.name)}（Amazonの商品画像）" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a></template>` : ""; };
 const AMZ_HEAD = () => IMG ? `<script>${uiJs("amz.js").replace("__T__", IMG.fetchedAt).replace("__MAX__", IMG_MAX_AGE)}</script>` : "";
 // 楽天市場フォールバック。Amazonで純正単品の直リンクがない商品だけに出す（rakuten.json、人が照合したものだけ）。
 const RAKUTEN = JSON.parse(readFileSync(new URL("./rakuten.json", import.meta.url))).items;
@@ -50,7 +59,7 @@ const BEAN_SHOPS = [
   ["gokukaori", "極･馨", "//af.moshimo.com/af/c/click?a_id=6008107&p_id=2766&pc_id=10535&pl_id=28258"],
   ["soldier", "コーヒーソルジャ", "//af.moshimo.com/af/c/click?a_id=6008107&p_id=1956&pc_id=8565&pl_id=21269"],
 ];
-const beanBlock = (c) => `<div class="bean" data-pos="bean_shop" data-cs="${c.slug}"><p class="bean-h">豆を挽いて淹れる場合<span class="ad">広告</span></p><p>カプセルではなく、コーヒー豆を挽いて淹れる場合の専門店です。豆はカプセル専用のマシン（${esc(SYSTEMS[c.sys].name)}など）では使えません。</p><p class="bean-l">${BEAN_SHOPS.map((b) => `<a href="${esc(b[2])}" ${MS_ATTR} data-ms="${b[0]}">${esc(b[1])}</a>`).join("")}</p><p class="aff">上の「${BEAN_SHOPS.map((b) => b[1]).join("」「")}」はもしもアフィリエイトを経由したアフィリエイトリンクです。リンク先で購入されると、運営者が紹介料を受け取る場合があります。</p></div>`;
+const beanBlock = (c) => `<div class="bean" data-pos="bean_shop" data-cs="${c.slug}"><p class="bean-h">豆を挽いて淹れる場合</p><p>カプセルではなく、コーヒー豆を挽いて淹れる場合の専門店です。豆はカプセル専用のマシン（${esc(SYSTEMS[c.sys].name)}など）では使えません。</p><p class="bean-l">${BEAN_SHOPS.map((b) => `<a href="${esc(b[2])}" ${MS_ATTR} data-ms="${b[0]}">${esc(b[1])}</a>`).join("")}</p><p class="aff">上の「${BEAN_SHOPS.map((b) => b[1]).join("」「")}」はもしもアフィリエイトを経由したアフィリエイトリンクです。リンク先で購入されると、運営者が紹介料を受け取る場合があります。</p></div>`;
 const AFF_NOTE = `<p class="aff">「Amazonで見る」「Amazonで探す」「楽天市場で見る」はアフィリエイトリンクです。リンク先で購入されると、運営者が紹介料を受け取る場合があります。掲載内容は紹介料の有無で変えていません。</p>`;
 // Amazon直リンク先がセット（同一銘柄の複数本）のとき、入数をボタンに出す（asin-packs.json）
 const APACK = JSON.parse(readFileSync(new URL("./asin-packs.json", import.meta.url))).items;
@@ -104,12 +113,14 @@ function page(path, title, desc, body, extra = "", noindex = false, pt = "other"
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${cfg.origin}${path}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website"><meta property="og:url" content="${cfg.origin}${path}">
-<style>${CSS}</style>${AMZ_HEAD()}${extra}${cfg.gaId ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${cfg.gaId}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","${cfg.gaId}");function ctx(a){var p=a.closest("[data-pos]"),r=a.closest("[data-cs]");return {page_type:document.body.getAttribute("data-pt")||"",position:p?p.getAttribute("data-pos"):"",capsule_slug:r?r.getAttribute("data-cs"):""}}function ext(o,a){var c=ctx(a);for(var k in c)o[k]=c[k];return o}document.addEventListener("click",function(e){var r=e.target.closest&&e.target.closest("a[data-rk]");if(r){gtag("event","affiliate_click",ext({network:"rakuten",link_kind:"product",item:r.getAttribute("data-slug")||"",link_type:"text",transport_type:"beacon"},r));return}});document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href*="amazon.co.jp"]');if(!a)return;var i=a.href.indexOf("/dp/"),n=i>0?a.href.substr(i+4,10):"";gtag("event","affiliate_click",ext({network:"amazon",link_kind:n?"product":"search",asin:n,link_type:a.hasAttribute("data-amz")?"image":"text",transport_type:"beacon"},a))});document.addEventListener("click",function(e){var m=e.target.closest&&e.target.closest("a[data-ms]");if(!m)return;gtag("event","affiliate_click",ext({network:"moshimo",link_kind:"shop",item:m.getAttribute("data-ms"),link_type:"text",transport_type:"beacon"},m))});document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[data-alt]");if(!a)return;gtag("event","alt_capsule_click",ext({to_slug:a.getAttribute("data-alt"),transport_type:"beacon"},a))})</script>` : ""}
+<style>${CSS}</style>${AMZ_HEAD()}${extra}${cfg.gaId ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${cfg.gaId}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","${cfg.gaId}");function ctx(a){var p=a.closest("[data-pos]"),r=a.closest("[data-cs]");return {page_type:document.body.getAttribute("data-pt")||"",position:p?p.getAttribute("data-pos"):"",capsule_slug:r?r.getAttribute("data-cs"):""}}function ext(o,a){var c=ctx(a);for(var k in c)o[k]=c[k];return o}document.addEventListener("click",function(e){var r=e.target.closest&&e.target.closest("a[data-rk]");if(r){gtag("event","affiliate_click",ext({network:"rakuten",link_kind:"product",item:r.getAttribute("data-slug")||"",link_type:"text",transport_type:"beacon"},r));return}});document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href*="amazon.co.jp"]');if(!a)return;var i=a.href.indexOf("/dp/"),n=i>0?a.href.substr(i+4,10):"",o={network:"amazon",link_kind:n?"product":"search",asin:n,link_type:a.hasAttribute("data-amz")?"image":"text",transport_type:"beacon"};if(a.hasAttribute("data-mc"))o.item="machine";gtag("event","affiliate_click",ext(o,a))});document.addEventListener("click",function(e){var m=e.target.closest&&e.target.closest("a[data-ms]");if(!m)return;gtag("event","affiliate_click",ext({network:"moshimo",link_kind:"shop",item:m.getAttribute("data-ms"),link_type:"text",transport_type:"beacon"},m))});document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[data-alt]");if(!a)return;gtag("event","alt_capsule_click",ext({to_slug:a.getAttribute("data-alt"),transport_type:"beacon"},a))})</script>` : ""}
 </head><body data-pt="${pt}">${UI.artDefs()}<div class="wrap">
 <header class="hd"><a href="/">${esc(cfg.siteName)}</a><nav><a href="/compat/">互換早見</a><a href="/about/">このサイトについて</a></nav></header>
+<p class="adtop">当サイトはアフィリエイト広告を利用しています。<a href="#ads">広告について</a></p>
 ${body}
 <footer class="ft"><p>データ確認日：${jdate(CHECKED)}。購入前にパッケージの対応表示を確認してください。味の評価やおすすめ順位は掲載していません。</p>
-<p>${cfg.amazonTag ? "Amazonのアソシエイトとして、当サイトは適格販売により収入を得ています。" : ""}各社の名称は各社の商標です。当サイトはメーカーとは関係のない個人運営のサイトです。</p></footer>
+<section class="adft" id="ads" aria-labelledby="adsh"><h2 id="adsh">広告について</h2><p>当サイトはアフィリエイト広告（Amazonアソシエイト・楽天アフィリエイト・もしもアフィリエイト）を利用しています。「Amazonで見る」「Amazonで探す」「楽天市場で見る」のリンク、Amazonへの商品画像・機種名のリンク、「豆を挽いて淹れる場合」の専門店へのリンクはアフィリエイトリンクです。リンク先で購入されると、運営者が紹介料を受け取る場合があります。掲載内容や並び順は紹介料の有無で変えていません。</p>${cfg.amazonTag ? "<p>Amazonのアソシエイトとして、当サイトは適格販売により収入を得ています。</p>" : ""}</section>
+<p>各社の名称は各社の商標です。当サイトはメーカーとは関係のない個人運営のサイトです。</p></footer>
 </div></body></html>`;
   const f = join(OUT, path, "index.html"); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, html);
 }
@@ -122,7 +133,7 @@ const toc = (label, head, items) => `<nav class="toc" aria-label="${label}"><h2>
 rmSync(OUT, { recursive: true, force: true });
 
 // ── トップ（早見ツール）
-const DATA = { S: SYSTEMS, M: MACHINES.map((m) => [m.slug, m.sys, m.name, m.note, m.status, m.model]), C: CAPSULES.map(T), I: INCOMPAT, tag: cfg.amazonTag };
+const DATA = { S: SYSTEMS, M: MACHINES.map((m) => [m.slug, m.sys, m.name, m.note, m.status, m.model, machUrl(m), MACH[m.slug] ? MACH[m.slug].kind : "", machPicT(m)]), C: CAPSULES.map(T), I: INCOMPAT, tag: cfg.amazonTag };
 const TOOL = `<script>${uiJs("core.js")}</script><script>window.D=${J(DATA)};window.CMPD={};D.C.forEach(function(c){CMPD[c[0]]=UI.cmpOf(c)})</script><script>${uiJs("compare.js")}</script><script>${uiJs("tool.js")}</script>`;
 // JavaScript が使えない時に出る一覧は、先頭の系統のもの。特定の機種を選んだようには書かない
 const first = MACHINES[0], firstAll = bySys(first.sys), FS = SYSTEMS[first.sys];
@@ -149,6 +160,7 @@ for (const m of MACHINES) {
   page(`/m/${m.slug}/`, `${m.name}で使える${S.unit}一覧（全${all.length}種）｜${S.brand}`, `${S.brand} ${m.name}${m.model ? `（${m.model}）` : ""}で使える${S.unit}を全${all.length}種掲載。個数と杯数、カフェインレス、アイス向け、使えない${S.unit}も分かります。確認日${jdate(CHECKED)}。`,
 `<nav class="bc"><a href="/">トップ</a> › <a href="${hubUrl(m.sys)}">${esc(S.name)}</a> › ${esc(m.name)}</nav>
 <section class="intro"><h1>${esc(m.name)}で使える${S.unit}（全${all.length}種）</h1><p class="lead">${esc(S.brand)}・${esc(S.name)}${m.model ? `・型番 ${esc(m.model)}` : ""}${m.type ? `・${esc(m.type)}` : ""}${m.note ? `・${esc(m.note)}` : ""}${ended ? "・販売終了モデル" : ""}</p></section>
+${machUrl(m) ? `<section class="mcard" data-pos="machine-page" aria-label="この機種のAmazonの商品ページ">${machPicT(m)}<p class="mcard-t"><a href="${machUrl(m)}" rel="nofollow sponsored" data-mc>${esc(m.name)}</a><span>${machNote(m)}</span></p></section>` : ""}
 <div class="cols"><aside class="side">
 ${ended ? `<section class="fit is-warn"><b>販売終了モデルです。</b><p>メーカーの販売終了モデル一覧に掲載されている機種で、${esc(S.name)}用の${S.unit}を使う系統です。現行の${S.unit}すべてが使える旨のメーカー文面は未確認です。取扱説明書とパッケージの対応表示を確認してください。</p></section>` : `<section class="ok">${esc(m.name)}は${esc(S.name)}の機種です。下の${all.length}種が${esc(S.name)}用として販売されています。</section>`}
 ${toc(m.sys.startsWith("dg") ? "種類別の目次" : "分類別の目次", m.sys.startsWith("dg") ? "種類から探す" : "分類から探す", groups.map((g, i) => ["g" + (i + 1), g[0], g[1].length]))}
@@ -177,7 +189,7 @@ for (const c of CAPSULES) {
   const name = long(c);
   // 購入先。楽天で純正の商品を確認できている時は楽天を主に、Amazon（検索結果）を副にする。Amazon・楽天とも純正の出品が確認できない時は主ボタンにしない
   const amzBtn = `<a class="btn${r || isNone(c) ? "" : " p"}" href="${amazon(c)}" rel="nofollow sponsored">${amzLabel(c)}</a>`;
-  const btns = `<section class="btns" data-pos="detail" data-cs="${c.slug}">${r ? `<span class="bp"><span class="ad">広告</span><a class="btn p" href="${esc(r.affUrl)}" ${RK_ATTR} data-slug="${c.slug}">楽天市場で見る：${esc(r.shop)}</a></span><span class="bp"><span class="ad">広告</span>${amzBtn}</span>` : `<span class="bp"><span class="ad">広告</span>${amzBtn}</span><span class="bp"><span class="ad">公式</span><a class="btn o" href="${c.src}">公式の商品ページ</a></span>`}</section>`;
+  const btns = `<section class="btns" data-pos="detail" data-cs="${c.slug}">${r ? `<span class="bp"><a class="btn p" href="${esc(r.affUrl)}" ${RK_ATTR} data-slug="${c.slug}">楽天市場で見る：${esc(r.shop)}</a></span><span class="bp">${amzBtn}</span>` : `<span class="bp">${amzBtn}</span><span class="bp"><span class="ad">公式</span><a class="btn o" href="${c.src}">公式の商品ページ</a></span>`}</section>`;
   const buyText = asinOf(c) ? `Amazonに純正品の商品ページへの直リンクがあります（商品はサイト運営者が確認したもの）。出典の${esc(S.src)}の商品ページも下に載せています。`
     : r ? `Amazonでは純正品の単品の商品ページを確認できていないため、${esc(r.shop)}（楽天市場）へのリンクを載せています（${jdate(r.checked)}照合）。Amazonは検索結果へのリンクです。`
     : `Amazonでは純正品の商品ページを確認できていないため、検索結果へのリンクです。検索結果には互換品や別の商品が出る場合があります。`;
