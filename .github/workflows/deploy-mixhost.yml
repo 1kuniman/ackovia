@@ -48,7 +48,7 @@ jobs:
       - name: 商品画像のURLを取得（失敗してもビルドは続ける）
         if: steps.gate.outputs.ready == 'true'
         continue-on-error: true
-        timeout-minutes: 5
+        timeout-minutes: 8 # 機種29件の検索（1件あたり約1.1秒の間隔）を含む
         env:
           CREATORS_API_CLIENT_ID: ${{ secrets.CREATORS_API_CREDENTIAL_ID }}
           CREATORS_API_CLIENT_SECRET: ${{ secrets.CREATORS_API_CREDENTIAL_SECRET }}
@@ -57,6 +57,7 @@ jobs:
         if: steps.gate.outputs.ready == 'true'
         run: |
           node build.mjs
+          node scripts/check-machine-links.mjs
           test -f dist/index.html && test -f dist/.htaccess && test -f dist/.ackovia-site
           test "$(find dist -name index.html | wc -l)" -ge 100
       - name: 配置（rsync over SSH）

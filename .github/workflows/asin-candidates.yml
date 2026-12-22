@@ -1,4 +1,5 @@
 # ASIN候補の検索（手動実行のみ）。結果は実行ページの Artifacts から1日以内にダウンロードする。
+# mode=machines：機種のASINの採用結果を表示（商品名なし）。machines-titles：判定確認用に商品名も出す（確認後にこの実行のログを削除する）
 # 必要な Secrets: CREATORS_API_CREDENTIAL_ID / CREATORS_API_CREDENTIAL_SECRET（発行画面の Credential ID / Secret）
 name: asin-candidates
 on:
@@ -7,6 +8,9 @@ on:
       systems:
         description: "対象の系統（カンマ区切り）: dg-o,dg-n,ne-o,ne-v"
         default: "dg-o,dg-n"
+      mode:
+        description: "capsules（カプセルの候補）/ machines（機種の採用結果）/ machines-titles（機種・商品名つき）"
+        default: "capsules"
 permissions:
   contents: read
 jobs:
@@ -19,11 +23,19 @@ jobs:
         with:
           node-version: 22
       - name: 候補を検索
+        if: inputs.mode == 'capsules' || inputs.mode == ''
         env:
           CREATORS_API_CLIENT_ID: ${{ secrets.CREATORS_API_CREDENTIAL_ID }}
           CREATORS_API_CLIENT_SECRET: ${{ secrets.CREATORS_API_CREDENTIAL_SECRET }}
           SYSTEMS: ${{ inputs.systems }}
         run: node scripts/find-asins.mjs "$SYSTEMS"
+      - name: 機種のASINの採用結果
+        if: inputs.mode == 'machines' || inputs.mode == 'machines-titles'
+        env:
+          CREATORS_API_CLIENT_ID: ${{ secrets.CREATORS_API_CREDENTIAL_ID }}
+          CREATORS_API_CLIENT_SECRET: ${{ secrets.CREATORS_API_CREDENTIAL_SECRET }}
+          TITLES: ${{ inputs.mode == 'machines-titles' && '--titles' || '' }}
+        run: node scripts/check-machines.mjs $TITLES
       - uses: actions/upload-artifact@v4
         with:
           name: asin-candidates
