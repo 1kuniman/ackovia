@@ -177,6 +177,25 @@ crumb([["トップ", "/"], [S.name, hubUrl(m.sys)], [m.name, `/m/${m.slug}/`]]) 
 
 // ── カプセルページ
 // 上から「商品名・系統 → 選んだ機種との関係 → 箱ごとの杯数・種類・アレルギー → 購入先と広告表示」。機種の一覧・根拠・仕様・FAQ・出典はその後。
+// 名前が似ていて規格が違う商品の組。Search Console で、もう一方の検索語にこちらが表示されていた組（2026-12-25 確認）。
+// 両方の詳細頁に、もう一方の個別頁への案内を機種の選択に関係なく出す。互換ではない（互いの機種では使えない）。key は検索で使われた呼び名
+const LOOKALIKE = [{ key: "リッチブレンド", a: "dolce-gusto-rich-blend", b: "dolce-gusto-neo-americano-rich-blend" }];
+const capOf = (slug) => CAPSULES.find((x) => x.slug == slug);
+for (const p of LOOKALIKE) if (!capOf(p.a) || !capOf(p.b) || capOf(p.a).sys == capOf(p.b).sys) throw new Error("LOOKALIKE の組が不正: " + p.a + " / " + p.b);
+const lookOf = (c) => { const p = LOOKALIKE.find((x) => x.a == c.slug || x.b == c.slug); return p ? { key: p.key, o: capOf(p.a == c.slug ? p.b : p.a) } : null; };
+const packShort = (c) => c.packs.map((p) => p[1] == null ? `${p[0]}個入り` : `${p[0]}個入り＝${p[1]}杯`).join("・");
+// もう一方への案内（常に表示）
+const lookHtml = (c) => {
+  const L = lookOf(c); if (!L) return "";
+  const S = SYSTEMS[c.sys], O = SYSTEMS[L.o.sys], on = UI.nameOf(T(L.o));
+  return `<p class="look"><b>${esc(O.name)}用の${esc(L.key)}を探している場合：</b>${esc(O.name)}用は「${esc(on)}」（${esc(O.unit)}・${packShort(L.o)}）で、このページの${esc(S.unit)}とは規格が違います（互いの機種では使えません）。<a href="/c/${L.o.slug}/">${esc(on)}（${esc(O.name)}用）を見る</a></p>`;
+};
+// 呼び名と正式な商品名が違う側の頁に出す一文（例：「ネオ リッチ ブレンド ポッド」で探す人に、正式名が アメリカーノ リッチブレンド であることを伝える）
+const lookLead = (c) => {
+  const L = lookOf(c); if (!L || c.name == L.key) return "";
+  const S = SYSTEMS[c.sys];
+  return `<p class="lead">${esc(S.name)}の${esc(L.key)}系の${esc(S.unit)}を探している場合、正式な商品名は「${esc(UI.nameOf(T(c)))}」です。${esc(S.name)}の機種で使う${esc(S.unit)}で、${packShort(c)}の箱があります。</p>`;
+};
 const FIT = `<script>window.FIT=${J({ m: Object.fromEntries(MACHINES.map((m) => [m.slug, [m.name, m.sys, m.status == "end" ? 1 : 0]])), s: Object.fromEntries(Object.keys(SYSTEMS).map((s) => [s, [SYSTEMS[s].name, SYSTEMS[s].unit]])) })}</script><script>${uiJs("detail.js")}</script>`;
 for (const c of CAPSULES) {
   const S = SYSTEMS[c.sys], ms = mOf(c.sys), now = ms.filter((m) => m.status == "now"), old = ms.filter((m) => m.status == "end");
@@ -219,8 +238,8 @@ for (const c of CAPSULES) {
   page(`/c/${c.slug}/`, noindex ? `${long(c)}｜${c.packs.length ? "使える機種・個数と杯数" : "使える機種と分類"}` : `${name}｜対応機種と買い方`,
     noindex ? `${long(c)}が使える機種${now.length}機種と、使えない機種を掲載。${c.packs.length ? "個数と杯数は" + c.packs.map(pack).join("、") + "。" : ""}${c.origin ? "原産国" + c.origin + "。" : ""}確認日${jdate(CHECKED)}。` : `${name}の対応機種（現行${now.length}機種）、抽出量・個数と杯数、純正品の買い方を掲載。${c.packs.length ? "個数と杯数は" + c.packs.map(pack).join("、") + "。" : ""}確認日${jdate(CHECKED)}。`,
 `${bc}
-<div class="dt"><div class="dt-a"><section class="intro"><h1>${esc(name)}</h1><p class="lead">${esc(S.name)}用の${S.unit}${c.season ? `・${esc(c.season)}` : ""}</p></section>
-${fit}
+<div class="dt"><div class="dt-a"><section class="intro"><h1>${esc(name)}</h1><p class="lead">${esc(S.name)}用の${S.unit}${c.season ? `・${esc(c.season)}` : ""}</p>${lookLead(c)}</section>
+${fit}${lookHtml(c)}
 ${pk}</div>
 <div class="dt-b">${buy}
 ${altBlock}</div></div>

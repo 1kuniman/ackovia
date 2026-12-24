@@ -293,3 +293,7 @@ details[open].old>summary::before,details[open].szs>summary::before,details[open
 .mcard-t{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;min-width:0}
 .mcard-t a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
 .mcard-t span{font-size:13px;color:var(--muted)}
+
+/* 名前が似ていて規格が違う商品への案内（詳細頁・常に表示） */
+.look{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--aux);border-radius:8px;padding:8px 12px 4px;font-size:14px;line-height:1.6}
+.look a{display:flex;align-items:center;min-height:44px;font-weight:700}
