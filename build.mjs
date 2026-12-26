@@ -197,6 +197,16 @@ const lookLead = (c) => {
   return `<p class="lead">${esc(S.name)}の${esc(L.key)}系の${esc(S.unit)}を探している場合、正式な商品名は「${esc(UI.nameOf(T(c)))}」です。${esc(S.name)}の機種で使う${esc(S.unit)}で、${packShort(c)}の箱があります。</p>`;
 };
 const FIT = `<script>window.FIT=${J({ m: Object.fromEntries(MACHINES.map((m) => [m.slug, [m.name, m.sys, m.status == "end" ? 1 : 0]])), s: Object.fromEntries(Object.keys(SYSTEMS).map((s) => [s, [SYSTEMS[s].name, SYSTEMS[s].unit]])) })}</script><script>${uiJs("detail.js")}</script>`;
+// 個数と杯数を title・description の前半に出す頁（2026-12-27 の実験。docs/experiments/2026-12-27-title-cups.md）。判定が終わるまで増やさない・外さない
+const CUPS_FIRST = new Set(["cafe-au-lait", "original-blend", "regular-blend", "starbucks-caffe-latte", "starbucks-house-blend", "starbucks-pike-place-roast"].map((x) => "dolce-gusto-" + x));
+for (const x of CUPS_FIRST) if (!CAPSULES.some((c) => c.slug == x && UI.ratio(c.packs))) throw new Error("CUPS_FIRST：頁がないか、1杯に使う個数が分からない: " + x);
+const cupsMeta = (c, now) => {
+  const [p, ...more] = c.packs, r = UI.ratio(c.packs);
+  return {
+    title: `${long(c).replace(/^ネスカフェ /, "")}｜${p[0]}個入りで${p[1]}杯（1杯に${r}個）・対応機種と買い方`,
+    desc: `${p[0]}個入りで${p[1]}杯、1杯に${r}個使います。${more.length ? `ほかに${more.map((q) => `${q[0]}個入り（${q[1]}杯）`).join("、")}。` : ""}${long(c)}の対応機種（現行${now.length}機種）と純正品の買い方を掲載。${c.ext ? `抽出の表記は「${c.ext}」。` : ""}確認日${jdate(CHECKED)}。`,
+  };
+};
 for (const c of CAPSULES) {
   const S = SYSTEMS[c.sys], ms = mOf(c.sys), now = ms.filter((m) => m.status == "now"), old = ms.filter((m) => m.status == "end");
   const milk2 = c.packs.some((p) => p[1] != null && p[0] == p[1] * 2);
@@ -235,8 +245,9 @@ for (const c of CAPSULES) {
     c.packs.length ? [`${name}は1箱に何個入っていますか？`, `${c.packs.map(pack).join("、")}の箱があります。${milk2 ? "コーヒーとミルクの2個で1杯になる種類です。" : ""}`] : null,
   ].filter(Boolean);
   // index 頁（ドルチェ グスト）と noindex 頁（ネスプレッソ）で、title・description・FAQ の有無は従来どおり
-  page(`/c/${c.slug}/`, noindex ? `${long(c)}｜${c.packs.length ? "使える機種・個数と杯数" : "使える機種と分類"}` : `${name}｜対応機種と買い方`,
-    noindex ? `${long(c)}が使える機種${now.length}機種と、使えない機種を掲載。${c.packs.length ? "個数と杯数は" + c.packs.map(pack).join("、") + "。" : ""}${c.origin ? "原産国" + c.origin + "。" : ""}確認日${jdate(CHECKED)}。` : `${name}の対応機種（現行${now.length}機種）、抽出量・個数と杯数、純正品の買い方を掲載。${c.packs.length ? "個数と杯数は" + c.packs.map(pack).join("、") + "。" : ""}確認日${jdate(CHECKED)}。`,
+  const cm = CUPS_FIRST.has(c.slug) ? cupsMeta(c, now) : null;
+  page(`/c/${c.slug}/`, cm ? cm.title : noindex ? `${long(c)}｜${c.packs.length ? "使える機種・個数と杯数" : "使える機種と分類"}` : `${name}｜対応機種と買い方`,
+    cm ? cm.desc : noindex ? `${long(c)}が使える機種${now.length}機種と、使えない機種を掲載。${c.packs.length ? "個数と杯数は" + c.packs.map(pack).join("、") + "。" : ""}${c.origin ? "原産国" + c.origin + "。" : ""}確認日${jdate(CHECKED)}。` : `${name}の対応機種（現行${now.length}機種）、抽出量・個数と杯数、純正品の買い方を掲載。${c.packs.length ? "個数と杯数は" + c.packs.map(pack).join("、") + "。" : ""}確認日${jdate(CHECKED)}。`,
 `${bc}
 <div class="dt"><div class="dt-a"><section class="intro"><h1>${esc(name)}</h1><p class="lead">${esc(S.name)}用の${S.unit}${c.season ? `・${esc(c.season)}` : ""}</p>${lookLead(c)}</section>
 ${fit}${lookHtml(c)}
