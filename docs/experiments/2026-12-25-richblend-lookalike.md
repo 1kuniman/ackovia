@@ -20,4 +20,4 @@
 - 注意：390px では案内のぶん購入ボタンが下がる（rich-blend 779→962px、ネオ用 756→1065px）。affiliate_click の件数も対象2頁で前後を見る
 
 ## 反映
-- reflectedAt：未記入（マージ後のデプロイ日時を記入）
+- reflectedAt：2026-12-25T08:56+09:00（PR #23 のマージ 08:55 → deploy-mixhost #53、08:56 完了）
