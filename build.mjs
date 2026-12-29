@@ -154,15 +154,29 @@ page("/", `${cfg.siteName}｜機種を選ぶと使えるカプセルだけが分
 ld({ "@context": "https://schema.org", "@type": "WebSite", name: cfg.siteName, url: cfg.origin + "/" }), false, "top");
 
 // ── 機種ページ
+// 旧名称のある機種は、title・description にも旧名称を出す（2026-12-29。docs/experiments/2026-12-29-genio-s.md）
+const oldName = (m) => ((m.note || "").match(/^旧名称\s*(.+)$/) || [])[1] || "";
+// 名前と型番がまぎらわしい機種の組。4機種の頁に旧名称と型番の表を出す。書くのは data.mjs にある事実（名前・旧名称・型番・系統）だけ
+const GENIO_S = ["genio-s-share", "genio-s-touch", "genio-s-plus", "genio-s-basic"].map((x) => MACHINES.find((m) => m.slug == x));
+if (GENIO_S.some((m) => !m || m.sys != "dg-o" || m.status != "now")) throw new Error("GENIO_S：機種がないか、系統・販売状況が変わっている（表の文を見直す）");
+const GENIO_SRC = [["ジェニオ エス タッチ／シェア", "https://nestle.jp/home/brands/dolce-gusto/user-support/genio_s"], ["ジェニオ エス ベーシック", "https://nestle.jp/home/brands/dolce-gusto/user-support/genio_s_basic"]];
+const genioLead = (m) => GENIO_S.includes(m) ? `${GENIO_S.filter((x) => x != m).map((x) => esc(x.name.replace("ジェニオ エス ", ""))).join("・")}と、使えるカプセルは同じです。<a href="#genio-s">4機種の旧名称と型番</a>` : "";
+const genioTable = (m, n) => {
+  if (!GENIO_S.includes(m)) return "";
+  const same = GENIO_S.filter((x) => x.model && GENIO_S.some((y) => y != x && y.model == x.model));
+  return `<section id="genio-s"><h2>ジェニオ エス 4機種の旧名称と型番</h2><p class="lead">4機種とも${esc(SYSTEMS[m.sys].name)}用のカプセル（全${n}種）を使います。${same.length ? `${same.map((x) => esc(x.name.replace("ジェニオ エス ", ""))).join("と")}は型番が同じ ${esc(same[0].model)} なので、型番だけでは区別できません。どちらの機種でも、使えるカプセルは同じです。` : ""}</p>
+<table class="ctbl"><thead><tr><th scope="col">機種名</th><th scope="col">旧名称</th><th scope="col">型番</th></tr></thead><tbody>${GENIO_S.map((x) => `<tr><th scope="row">${x == m ? `${esc(x.name)}<br>（このページ）` : `<span class="links"><a href="/m/${x.slug}/">${esc(x.name)}</a></span>`}</th><td>${oldName(x) ? esc(oldName(x)) : "—"}</td><td>${x.model ? esc(x.model) : "未確認"}</td></tr>`).join("")}</tbody></table>
+<p class="note">旧名称と型番の出典：${GENIO_SRC.map(([t, u]) => `<a href="${u}">ネスレ日本のサポートページ（${esc(t)}）</a>`).join("、")}</p></section>`;
+};
 for (const m of MACHINES) {
   const S = SYSTEMS[m.sys], all = bySys(m.sys), ended = m.status == "end";
   const groups = (m.sys.startsWith("dg") ? Object.keys(KIND).map((k) => [KIND[k], all.filter((c) => c.kind == k)]) : [...new Set(all.map((c) => c.cat))].map((k) => [k, all.filter((c) => c.cat == k)])).filter((g) => g[1].length);
-  page(`/m/${m.slug}/`, `${m.name}で使える${S.unit}一覧（全${all.length}種）｜${S.brand}`, `${S.brand} ${m.name}${m.model ? `（${m.model}）` : ""}で使える${S.unit}を全${all.length}種掲載。個数と杯数、カフェインレス、アイス向け、使えない${S.unit}も分かります。確認日${jdate(CHECKED)}。`,
+  page(`/m/${m.slug}/`, `${m.name}${oldName(m) ? `（旧 ${oldName(m)}）` : ""}で使える${S.unit}一覧（全${all.length}種）｜${S.brand}`, `${S.brand} ${m.name}${oldName(m) ? `（旧名称 ${oldName(m)}${m.model ? `、型番 ${m.model}` : ""}）` : m.model ? `（${m.model}）` : ""}で使える${S.unit}を全${all.length}種掲載。個数と杯数、カフェインレス、アイス向け、使えない${S.unit}も分かります。確認日${jdate(CHECKED)}。`,
 `<nav class="bc"><a href="/">トップ</a> › <a href="${hubUrl(m.sys)}">${esc(S.name)}</a> › ${esc(m.name)}</nav>
 <section class="intro"><h1>${esc(m.name)}で使える${S.unit}（全${all.length}種）</h1><p class="lead">${esc(S.brand)}・${esc(S.name)}${m.model ? `・型番 ${esc(m.model)}` : ""}${m.type ? `・${esc(m.type)}` : ""}${m.note ? `・${esc(m.note)}` : ""}${ended ? "・販売終了モデル" : ""}</p></section>
 ${machUrl(m) ? `<section class="mcard" data-pos="machine-page" aria-label="この機種のAmazonの商品ページ">${machPicT(m)}<p class="mcard-t"><a href="${machUrl(m)}" rel="nofollow sponsored" data-mc="${m.slug}">${esc(m.name)}</a><span>${machNote(m)}</span></p></section>` : ""}
 <div class="cols"><aside class="side">
-${ended ? `<section class="fit is-warn"><b>販売終了モデルです。</b><p>メーカーの販売終了モデル一覧に掲載されている機種で、${esc(S.name)}用の${S.unit}を使う系統です。現行の${S.unit}すべてが使える旨のメーカー文面は未確認です。取扱説明書とパッケージの対応表示を確認してください。</p></section>` : `<section class="ok">${esc(m.name)}は${esc(S.name)}の機種です。下の${all.length}種が${esc(S.name)}用として販売されています。</section>`}
+${ended ? `<section class="fit is-warn"><b>販売終了モデルです。</b><p>メーカーの販売終了モデル一覧に掲載されている機種で、${esc(S.name)}用の${S.unit}を使う系統です。現行の${S.unit}すべてが使える旨のメーカー文面は未確認です。取扱説明書とパッケージの対応表示を確認してください。</p></section>` : `<section class="ok">${esc(m.name)}は${esc(S.name)}の機種です。下の${all.length}種が${esc(S.name)}用として販売されています。${genioLead(m)}</section>`}
 ${toc(m.sys.startsWith("dg") ? "種類別の目次" : "分類別の目次", m.sys.startsWith("dg") ? "種類から探す" : "分類から探す", groups.map((g, i) => ["g" + (i + 1), g[0], g[1].length]))}
 </aside><div class="main">
 ${groups.map((g, i) => group("g" + (i + 1), g[0], g[1])).join("")}
@@ -170,7 +184,7 @@ ${listNote(all)}
 <p class="lead">${esc(S.name)}用の${S.unit}を、${m.sys.startsWith("dg") ? "種類" : "分類"}ごとに分けて並べています。<a href="${hubUrl(m.sys)}">${esc(S.name)}の系統ページ</a>には飲み方別の一覧があります。</p>
 </div></div>
 ${noBlock(m.sys)}
-<section><h2>同じ系統の機種</h2><ul class="links">${mOf(m.sys).filter((x) => x != m).map((x) => `<li><a href="/m/${x.slug}/">${esc(x.name)}</a></li>`).join("")}</ul></section>
+${genioTable(m, all.length)}<section><h2>同じ系統の機種</h2><ul class="links">${mOf(m.sys).filter((x) => x != m).map((x) => `<li><a href="/m/${x.slug}/">${esc(x.name)}</a></li>`).join("")}</ul></section>
 <section class="src"><p>出典：<a href="${S.srcUrl}">${esc(S.src)}</a>、<a href="${m.src}">${esc(m.name)}の掲載ページ</a>。${esc(S.note)}</p></section>${cmpScripts(m.sys)}`,
 crumb([["トップ", "/"], [S.name, hubUrl(m.sys)], [m.name, `/m/${m.slug}/`]]) + ld({ "@context": "https://schema.org", "@type": "ItemList", name: `${m.name}で使える${S.unit}`, numberOfItems: all.length, itemListElement: all.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: full(c), url: `${cfg.origin}/c/${c.slug}/` })) }), false, "machine");
 }
