@@ -168,7 +168,7 @@ const genioTable = (m, n) => {
 <table class="ctbl"><thead><tr><th scope="col">機種名</th><th scope="col">旧名称</th><th scope="col">型番</th></tr></thead><tbody>${GENIO_S.map((x) => `<tr><th scope="row">${x == m ? `${esc(x.name)}<br>（このページ）` : `<span class="links"><a href="/m/${x.slug}/">${esc(x.name)}</a></span>`}</th><td>${oldName(x) ? esc(oldName(x)) : "—"}</td><td>${x.model ? esc(x.model) : "未確認"}</td></tr>`).join("")}</tbody></table>
 <p class="note">旧名称と型番の出典：${GENIO_SRC.map(([t, u]) => `<a href="${u}">ネスレ日本のサポートページ（${esc(t)}）</a>`).join("、")}</p></section>`;
 };
-// 型番が同じ販売終了モデルの組。本体の型番だけではどちらの頁を見ればよいか分からないので、2機種を並べて出す（2026-12-31。docs/experiments/2026-12-31-same-model.md）
+// 型番が同じ販売終了モデルの組。どちらの頁を見ても使うカプセルの系統は同じだと分かるように、2機種を並べて出す（2026-12-31。docs/experiments/2026-12-31-same-model.md）
 // 書くのは data.mjs にある事実（名前・型番・方式・系統・販売状況）だけ
 const SAME_MODEL = [["genio2-premium", "genio2"], ["piccolo-premium", "piccolo"]].map((g) => g.map((x) => MACHINES.find((m) => m.slug == x)));
 for (const [a, b] of SAME_MODEL) if (!a || !b || !a.model || a.model != b.model || a.type != b.type || a.sys != b.sys || a.status != "end" || b.status != "end" || MACHINES.filter((m) => m.model == a.model).length != 2) throw new Error("SAME_MODEL：型番・方式・系統・販売状況のどれかが違う（表の文を見直す）");
@@ -177,7 +177,7 @@ const pairOf = (m) => SAME_MODEL.find((g) => g.includes(m));
 const pairLead = (m) => { const g = pairOf(m); return g ? `（<a href="#same-model">${esc(g.find((x) => x != m).name)}と同じ</a>）` : ""; };
 const pairTable = (m, n) => {
   const g = pairOf(m); if (!g) return "";
-  return `<section id="same-model"><h2>型番 ${esc(m.model)} の2機種</h2><p class="lead">${g.map((x) => esc(x.name)).join("と")}は型番が同じ ${esc(m.model)} なので、型番だけでは区別できません。どちらも${esc(SYSTEMS[m.sys].name)}用のカプセルを使う系統で、このサイトの一覧（全${n}種）も同じです。</p>
+  return `<section id="same-model"><h2>型番 ${esc(m.model)} の2機種</h2><p class="lead">${g.map((x) => esc(x.name)).join("と")}は、ネスレ日本の付属品ページで同じ型番 ${esc(m.model)} にまとめられています。どちらも${esc(SYSTEMS[m.sys].name)}用のカプセルを使う系統で、このサイトの一覧（全${n}種）も同じです。</p>
 <table class="ctbl"><thead><tr><th scope="col">機種名</th><th scope="col">型番</th><th scope="col">方式</th></tr></thead><tbody>${g.map((x) => `<tr><th scope="row">${x == m ? `${esc(x.name)}<br>（このページ）` : `<span class="links"><a href="/m/${x.slug}/">${esc(x.name)}</a></span>`}</th><td>${esc(x.model)}</td><td>${esc(x.type)}</td></tr>`).join("")}</tbody></table>
 <p class="note">2機種とも販売終了モデルです。型番の出典：<a href="${SAME_MODEL_SRC}">ネスレ日本の付属品ページ</a>（2026年12月確認）。方式の出典：<a href="${m.src}">ネスレ日本の販売終了モデル一覧</a></p></section>`;
 };
