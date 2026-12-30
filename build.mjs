@@ -168,12 +168,25 @@ const genioTable = (m, n) => {
 <table class="ctbl"><thead><tr><th scope="col">機種名</th><th scope="col">旧名称</th><th scope="col">型番</th></tr></thead><tbody>${GENIO_S.map((x) => `<tr><th scope="row">${x == m ? `${esc(x.name)}<br>（このページ）` : `<span class="links"><a href="/m/${x.slug}/">${esc(x.name)}</a></span>`}</th><td>${oldName(x) ? esc(oldName(x)) : "—"}</td><td>${x.model ? esc(x.model) : "未確認"}</td></tr>`).join("")}</tbody></table>
 <p class="note">旧名称と型番の出典：${GENIO_SRC.map(([t, u]) => `<a href="${u}">ネスレ日本のサポートページ（${esc(t)}）</a>`).join("、")}</p></section>`;
 };
+// 型番が同じ販売終了モデルの組。どちらの頁を見ても使うカプセルの系統は同じだと分かるように、2機種を並べて出す（2026-12-31。docs/experiments/2026-12-31-same-model.md）
+// 書くのは data.mjs にある事実（名前・型番・方式・系統・販売状況）だけ
+const SAME_MODEL = [["genio2-premium", "genio2"], ["piccolo-premium", "piccolo"]].map((g) => g.map((x) => MACHINES.find((m) => m.slug == x)));
+for (const [a, b] of SAME_MODEL) if (!a || !b || !a.model || a.model != b.model || a.type != b.type || a.sys != b.sys || a.status != "end" || b.status != "end" || MACHINES.filter((m) => m.model == a.model).length != 2) throw new Error("SAME_MODEL：型番・方式・系統・販売状況のどれかが違う（表の文を見直す）");
+const SAME_MODEL_SRC = "https://shop.nestle.jp/front/contents/machine/ndg/acc/";
+const pairOf = (m) => SAME_MODEL.find((g) => g.includes(m));
+const pairLead = (m) => { const g = pairOf(m); return g ? `（<a href="#same-model">${esc(g.find((x) => x != m).name)}と同じ</a>）` : ""; };
+const pairTable = (m, n) => {
+  const g = pairOf(m); if (!g) return "";
+  return `<section id="same-model"><h2>型番 ${esc(m.model)} の2機種</h2><p class="lead">${g.map((x) => esc(x.name)).join("と")}は、ネスレ日本の付属品ページで同じ型番 ${esc(m.model)} にまとめられています。どちらも${esc(SYSTEMS[m.sys].name)}用のカプセルを使う系統で、このサイトの一覧（全${n}種）も同じです。</p>
+<table class="ctbl"><thead><tr><th scope="col">機種名</th><th scope="col">型番</th><th scope="col">方式</th></tr></thead><tbody>${g.map((x) => `<tr><th scope="row">${x == m ? `${esc(x.name)}<br>（このページ）` : `<span class="links"><a href="/m/${x.slug}/">${esc(x.name)}</a></span>`}</th><td>${esc(x.model)}</td><td>${esc(x.type)}</td></tr>`).join("")}</tbody></table>
+<p class="note">2機種とも販売終了モデルです。型番の出典：<a href="${SAME_MODEL_SRC}">ネスレ日本の付属品ページ</a>（2026年12月確認）。方式の出典：<a href="${m.src}">ネスレ日本の販売終了モデル一覧</a></p></section>`;
+};
 for (const m of MACHINES) {
   const S = SYSTEMS[m.sys], all = bySys(m.sys), ended = m.status == "end";
   const groups = (m.sys.startsWith("dg") ? Object.keys(KIND).map((k) => [KIND[k], all.filter((c) => c.kind == k)]) : [...new Set(all.map((c) => c.cat))].map((k) => [k, all.filter((c) => c.cat == k)])).filter((g) => g[1].length);
   page(`/m/${m.slug}/`, `${m.name}${oldName(m) ? `（旧 ${oldName(m)}）` : ""}で使える${S.unit}一覧（全${all.length}種）｜${S.brand}`, `${S.brand} ${m.name}${oldName(m) ? `（旧名称 ${oldName(m)}${m.model ? `、型番 ${m.model}` : ""}）` : m.model ? `（${m.model}）` : ""}で使える${S.unit}を全${all.length}種掲載。個数と杯数、カフェインレス、アイス向け、使えない${S.unit}も分かります。確認日${jdate(CHECKED)}。`,
 `<nav class="bc"><a href="/">トップ</a> › <a href="${hubUrl(m.sys)}">${esc(S.name)}</a> › ${esc(m.name)}</nav>
-<section class="intro"><h1>${esc(m.name)}で使える${S.unit}（全${all.length}種）</h1><p class="lead">${esc(S.brand)}・${esc(S.name)}${m.model ? `・型番 ${esc(m.model)}` : ""}${m.type ? `・${esc(m.type)}` : ""}${m.note ? `・${esc(m.note)}` : ""}${ended ? "・販売終了モデル" : ""}</p></section>
+<section class="intro"><h1>${esc(m.name)}で使える${S.unit}（全${all.length}種）</h1><p class="lead">${esc(S.brand)}・${esc(S.name)}${m.model ? `・型番 ${esc(m.model)}${pairLead(m)}` : ""}${m.type ? `・${esc(m.type)}` : ""}${m.note ? `・${esc(m.note)}` : ""}${ended ? "・販売終了モデル" : ""}</p></section>
 ${machUrl(m) ? `<section class="mcard" data-pos="machine-page" aria-label="この機種のAmazonの商品ページ">${machPicT(m)}<p class="mcard-t"><a href="${machUrl(m)}" rel="nofollow sponsored" data-mc="${m.slug}">${esc(m.name)}</a><span>${machNote(m)}</span></p></section>` : ""}
 <div class="cols"><aside class="side">
 ${ended ? `<section class="fit is-warn"><b>販売終了モデルです。</b><p>メーカーの販売終了モデル一覧に掲載されている機種で、${esc(S.name)}用の${S.unit}を使う系統です。現行の${S.unit}すべてが使える旨のメーカー文面は未確認です。取扱説明書とパッケージの対応表示を確認してください。</p></section>` : `<section class="ok">${esc(m.name)}は${esc(S.name)}の機種です。下の${all.length}種が${esc(S.name)}用として販売されています。${genioLead(m)}</section>`}
@@ -184,7 +197,7 @@ ${listNote(all)}
 <p class="lead">${esc(S.name)}用の${S.unit}を、${m.sys.startsWith("dg") ? "種類" : "分類"}ごとに分けて並べています。<a href="${hubUrl(m.sys)}">${esc(S.name)}の系統ページ</a>には飲み方別の一覧があります。</p>
 </div></div>
 ${noBlock(m.sys)}
-${genioTable(m, all.length)}<section><h2>同じ系統の機種</h2><ul class="links">${mOf(m.sys).filter((x) => x != m).map((x) => `<li><a href="/m/${x.slug}/">${esc(x.name)}</a></li>`).join("")}</ul></section>
+${genioTable(m, all.length)}${pairTable(m, all.length)}<section><h2>同じ系統の機種</h2><ul class="links">${mOf(m.sys).filter((x) => x != m).map((x) => `<li><a href="/m/${x.slug}/">${esc(x.name)}</a></li>`).join("")}</ul></section>
 <section class="src"><p>出典：<a href="${S.srcUrl}">${esc(S.src)}</a>、<a href="${m.src}">${esc(m.name)}の掲載ページ</a>。${esc(S.note)}</p></section>${cmpScripts(m.sys)}`,
 crumb([["トップ", "/"], [S.name, hubUrl(m.sys)], [m.name, `/m/${m.slug}/`]]) + ld({ "@context": "https://schema.org", "@type": "ItemList", name: `${m.name}で使える${S.unit}`, numberOfItems: all.length, itemListElement: all.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: full(c), url: `${cfg.origin}/c/${c.slug}/` })) }), false, "machine");
 }
