@@ -46,10 +46,32 @@ data.mjs の型番の欄に、次の4件を入れた。
 
 ## ほかの判定への影響（比べる頁の登録）
 - PR #26・PR #28 の比べる機種頁を、この4頁を外して **20頁から16頁**にする（12/13〜12/28 の値で 24/268 → 19/229）
-- 残る頁は「ジェニオ エス4頁・型番が同じ4頁・この4頁」を除く機種頁。data.mjs では次の17頁にあたる：mini-me-2、drop、genio、neo-cafe、neo-cafe-share、inissia、essenza-mini、pixie-3、citiz-platinum、lattissima-one-plus、creatista-plus、creatista-pro、vertuo-up、vertuo-pop-plus、vertuo-pop、vertuo-creatista、vertuo-lattissima
-- 16頁は、12/13〜12/28 の CSV に表示のあった頁だけ。**この期間に表示がなかった1頁は、あとから表示が出ても比較に入れない**（CSV で頁名を確かめて、ここに書く：未記入）
+- 12/13〜12/28 の CSV に表示がなかった1頁は **vertuo-pop**（Muse が第6回取得のページ別 CSV で確認、2027-01-02）。12/13〜12/31 の CSV では 0/2 で現れ、機種頁は29頁そろった。**あとから表示が出ても比較には入れない**
 - 1/31 ごろの PR #28 の判定が終わるまで、残りの頁の title・description・本文は変えない
 - PR #26 の title の比べ方（シェア・タッチ と プラス・ベーシック）には影響しない
+
+### 内訳：29機種 − 13頁 ＝ 16頁
+| 除く理由 | 頁数 | 頁 |
+|---|---|---|
+| PR #26 の対象（title・description と本文を変更） | 2 | genio-s-share、genio-s-touch |
+| PR #26 の対象（本文に表を追加。title の比べる相手） | 2 | genio-s-plus、genio-s-basic |
+| PR #28 の対象（本文に同じ型番の表を追加） | 4 | genio2-premium、genio2、piccolo-premium、piccolo |
+| 今回の対象（型番を追加） | 4 | genio-i、esperta、piccolo-xs、lumio |
+| 12/13〜12/28 の CSV に表示がなかった頁 | 1 | vertuo-pop |
+| 合計 | 13 | |
+
+比べる16頁：
+
+| 系統 | 頁数 | 頁 |
+|---|---|---|
+| ドルチェ グスト オリジナル | 3 | mini-me-2、drop、genio |
+| ドルチェ グスト ネオ | 2 | neo-cafe、neo-cafe-share |
+| ネスプレッソ オリジナル | 7 | inissia、essenza-mini、pixie-3、citiz-platinum、lattissima-one-plus、creatista-plus、creatista-pro |
+| ネスプレッソ ヴァーチュオ | 4 | vertuo-up、vertuo-pop-plus、vertuo-creatista、vertuo-lattissima |
+| 合計 | 16 | |
+
+- genio-s-plus と genio-s-basic は title を変えていないが、PR #26 で本文に表を足したので、ほかの機種頁とは比べない
+- 16頁の 12/13〜12/31 の値は 27/341（機種頁の合計 68/993 から、除く13頁の 41/652 を引いた計算値。CSV の頁ごとの足し算では未確認）
 
 ## 反映
 - reflectedAt：未記入（マージ後に書く）
